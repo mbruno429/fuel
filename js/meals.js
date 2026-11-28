@@ -619,25 +619,56 @@ const RAW_MEALS = [
     method: 'Top the yogurt with the berries.',
   },
   {
+    id: 's-nugo-raspberry', slot: 'snack', name: 'NuGo Slim Raspberry Truffle bar', mins: 1,
+    items: [['nugo_raspberry', 45, '1 NuGo Slim Raspberry Truffle bar']],
+    method: 'Only this flavor or Chocolate Mint. Other NuGo Slim flavors list allergens this plan avoids, so read the label when you buy.',
+  },
+  {
+    id: 's-nugo-mint', slot: 'snack', name: 'NuGo Slim Chocolate Mint bar', mins: 1,
+    items: [['nugo_mint', 45, '1 NuGo Slim Chocolate Mint bar']],
+    method: 'Only this flavor or Raspberry Truffle. Other NuGo Slim flavors list allergens this plan avoids, so read the label when you buy.',
+  },
+  {
+    id: 's-nugo-raspberry-berries', slot: 'snack', name: 'NuGo Raspberry Truffle bar and raspberries', mins: 1,
+    items: [
+      ['nugo_raspberry', 45, '1 NuGo Slim Raspberry Truffle bar'],
+      ['raspberries', 123, '1 cup raspberries'],
+    ],
+    method: 'Rinse the berries. Only the Raspberry Truffle or Chocolate Mint flavor: other NuGo Slim flavors list allergens this plan avoids.',
+  },
+  {
+    id: 's-nugo-mint-grapes', slot: 'snack', name: 'NuGo Chocolate Mint bar and grapes', mins: 1,
+    items: [
+      ['nugo_mint', 45, '1 NuGo Slim Chocolate Mint bar'],
+      ['grapes', 150, '1 cup grapes'],
+    ],
+    method: 'Only the Chocolate Mint or Raspberry Truffle flavor: other NuGo Slim flavors list allergens this plan avoids.',
+  },
+  {
     // Only offered as a swap: too little protein for the app to pick on its own.
     id: 's-apple', slot: 'snack', name: 'An apple', mins: 1, manualOnly: true,
     items: [['apple', 182, '1 medium apple']],
     method: 'Nothing to it.',
   },
 
-  // Shakes. Bought ready to drink or as a powder, so they have label numbers
-  // instead of ingredients. These are typical figures: set your own shake's
-  // under Settings > Shakes. They only enter the plan when shakes are turned on.
+  // Shakes, bought ready to drink, so they have label numbers instead of
+  // ingredients. The figures are from one flavor's label; other flavors differ
+  // a little and can be set under Settings > Shakes. They only enter the plan
+  // when shakes are turned on.
   {
-    id: 'k-protein', slot: 'shake', name: 'Protein shake', mins: 1, items: [],
-    facts: { kcal: 160, protein: 30, carbs: 5, fat: 3, fiber: 1 },
-    method: 'Ready to drink, or mixed the way its label says.',
+    // SlimFast Advanced Nutrition Creamy Chocolate, 11 fl oz bottle. The first shake
+    // listed is the plan's shake until you choose another.
+    id: 'k-meal', slot: 'shake', name: 'SlimFast chocolate shake', mins: 1, items: [],
+    facts: { kcal: 180, protein: 20, carbs: 7, fat: 9, fiber: 5 },
+    method: 'Ready to drink. Shake the bottle first.',
   },
   {
-    id: 'k-meal', slot: 'shake', name: 'Meal replacement shake', mins: 1, items: [],
-    facts: { kcal: 170, protein: 15, carbs: 20, fat: 4, fiber: 4 },
-    method: 'Ready to drink, or mixed the way its label says.',
+    // Equate High Performance Protein Shake, chocolate, 11 fl oz. Vanilla is 170 kcal.
+    id: 'k-protein', slot: 'shake', name: 'Protein shake (Equate)', mins: 1, items: [],
+    facts: { kcal: 160, protein: 30, carbs: 5, fat: 3, fiber: 0 },
+    method: 'Ready to drink. Shake the bottle first.',
   },
+
 ];
 
 // Two-week rotation. Day 0 is the Monday of week A, day 7 the Monday of week B.

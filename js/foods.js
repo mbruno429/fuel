@@ -32,6 +32,11 @@ export const FOODS = {
   parmesan: [420, 30.0, 12.0, 28.0, 0],
   whey: [400, 80.0, 10.0, 5.0, 0],
 
+  // Packaged bars, per 100 g from the 45 g bar's label. Only these two
+  // flavors: other NuGo Slim flavors contain allergens this plan avoids.
+  nugo_raspberry: [377.8, 37.8, 37.8, 13.3, 13.3],
+  nugo_mint: [377.8, 37.8, 40.0, 13.3, 13.3],
+
   // Grains and starches
   oats: [379, 13.2, 67.7, 6.5, 10.1],
   bread_ww: [252, 12.5, 42.7, 3.5, 6.0],
@@ -99,6 +104,32 @@ export const FOODS = {
 
 // What each food is called on screen, saying whether its grams are weighed
 // raw, cooked, dry or drained, because that is what the numbers above mean.
+// What you can ask for in a week (Plan your week > What you feel like):
+// the main protein of a lunch or dinner, and its vegetables, by the foods in it.
+export const PROTEINS = {
+  chicken: { label: 'Chicken', foods: ['chicken_cooked', 'chicken_raw'] },
+  beef: { label: 'Beef', foods: ['beef_93_raw', 'sirloin_raw'] },
+  fish: { label: 'Fish', foods: ['salmon_raw', 'cod_raw', 'tuna_canned'] },
+  turkey: { label: 'Turkey', foods: ['turkey_93_raw', 'deli_turkey'] },
+};
+
+export const VEGETABLES = {
+  broccoli: { label: 'Broccoli', foods: ['broccoli'] },
+  peppers: { label: 'Bell peppers', foods: ['bell_pepper'] },
+  greens: { label: 'Salad greens', foods: ['salad_greens', 'spinach'] },
+  tomatoes: { label: 'Tomatoes', foods: ['tomato', 'canned_tomatoes'] },
+  green_beans: { label: 'Green beans', foods: ['green_beans'] },
+  asparagus: { label: 'Asparagus', foods: ['asparagus'] },
+  mushrooms: { label: 'Mushrooms', foods: ['mushrooms'] },
+  zucchini: { label: 'Zucchini', foods: ['zucchini'] },
+  cabbage: { label: 'Cabbage', foods: ['cabbage'] },
+  stirfry: { label: 'Stir-fry mix', foods: ['stirfry_veg'] },
+  onions: { label: 'Onions', foods: ['onion'] },
+  cucumber: { label: 'Cucumber', foods: ['cucumber'] },
+  carrots: { label: 'Carrots', foods: ['carrots'] },
+  corn: { label: 'Corn', foods: ['corn'] },
+};
+
 export const FOOD_NAMES = {
   chicken_cooked: 'Chicken breast, cooked',
   chicken_raw: 'Chicken breast, raw',
@@ -121,6 +152,8 @@ export const FOOD_NAMES = {
   feta: 'Feta',
   parmesan: 'Parmesan, grated',
   whey: 'Whey protein powder',
+  nugo_raspberry: 'NuGo Slim bar, Raspberry Truffle',
+  nugo_mint: 'NuGo Slim bar, Chocolate Mint',
   oats: 'Rolled oats, dry',
   bread_ww: 'Whole-wheat bread',
   tortilla_ww: 'Whole-wheat tortilla, 8 inch',

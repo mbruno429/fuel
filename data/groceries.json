@@ -122,6 +122,10 @@
 
     { "id": "whey", "name": "Whey protein powder", "aisle": "Pantry", "check": true, "foods": { "whey": 1 },
       "typical": [{ "size": 2, "unit": "lb", "form": "tub", "price": 27.98, "src": "est" }] },
+    { "id": "nugo-raspberry", "name": "NuGo Slim bars, Raspberry Truffle", "aisle": "Pantry", "check": true, "keeps": true, "foods": { "nugo_raspberry": 1 }, "each": 45, "piece": ["bar", "bars"],
+      "typical": [{ "size": 1, "unit": "count", "label": "1 bar", "price": 2.09, "src": "est" }, { "size": 12, "unit": "count", "label": "box of 12", "price": 23.88, "src": "est" }] },
+    { "id": "nugo-mint", "name": "NuGo Slim bars, Chocolate Mint", "aisle": "Pantry", "check": true, "keeps": true, "foods": { "nugo_mint": 1 }, "each": 45, "piece": ["bar", "bars"],
+      "typical": [{ "size": 1, "unit": "count", "label": "1 bar", "price": 2.09, "src": "est" }, { "size": 12, "unit": "count", "label": "box of 12", "price": 23.88, "src": "est" }] },
     { "id": "oats", "name": "Rolled oats", "aisle": "Pantry", "check": true, "foods": { "oats": 1 },
       "typical": [{ "size": 42, "unit": "oz", "form": "canister", "price": 4.48, "src": "est" }] },
     { "id": "brown-rice", "name": "Brown rice", "aisle": "Pantry", "foods": { "brown_rice": 0.34 }, "as": "dry weight, which covers the cooked rice in the recipes",

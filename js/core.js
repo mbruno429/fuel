@@ -3,6 +3,7 @@
 // browser, in Node (tools/) and in tests.
 
 import { CONFIG } from './config.js';
+import { PROTEINS, VEGETABLES } from './foods.js';
 import { MAIN_SLOTS, MEALS, ROTATION, SHAKE_SLOT, ingredientText, mealById, mealsForSlot, mealsVersion } from './meals.js';
 
 // ---------------------------------------------------------------- dates
@@ -306,6 +307,31 @@ export function mondayOf(dateStr) {
 
 const isDayIndex = (d) => Number.isInteger(d) && d >= 0 && d <= 6;
 
+// ---- proteins and vegetables
+
+const PROTEIN_OF = new Map(Object.entries(PROTEINS).flatMap(([key, { foods }]) => foods.map((food) => [food, key])));
+const VEGETABLE_OF = new Map(Object.entries(VEGETABLES).flatMap(([key, { foods }]) => foods.map((food) => [food, key])));
+export const LIKE_SLOTS = ['lunch', 'dinner']; // breakfasts are eggs and yogurt, so they are left as they are
+export const MAX_LIKED_REPEATS = 2; // a meal swapped in for what you feel like comes up at most twice a week
+
+/** The proteins in a meal, as keys of PROTEINS. */
+export function proteinsOf(meal) {
+  return [...new Set(meal.items.map(([food]) => PROTEIN_OF.get(food)).filter(Boolean))];
+}
+
+/** The vegetables in a meal, as keys of VEGETABLES. */
+export function vegetablesOf(meal) {
+  return [...new Set(meal.items.map(([food]) => VEGETABLE_OF.get(food)).filter(Boolean))];
+}
+
+/** Whether a meal is one of the proteins asked for (any, when none are) and has a vegetable asked for (any, when none are). */
+export function fitsLikes(meal, likes) {
+  if (!likes) return true;
+  const proteinOk = !likes.proteins.length || proteinsOf(meal).some((p) => likes.proteins.includes(p));
+  const vegOk = !likes.veg.length || vegetablesOf(meal).some((v) => likes.veg.includes(v));
+  return proteinOk && vegOk;
+}
+
 /** A week's wishes with anything malformed left out, or null when nothing is asked for. */
 export function cleanWeek(raw) {
   if (!raw || typeof raw !== 'object') return null;
@@ -335,7 +361,12 @@ export function cleanWeek(raw) {
     seen.add(key);
     week.out.push({ day: out.day, slot: out.slot, kcal });
   }
-  return week.shakes || week.want.length || week.skip.length || week.out.length ? week : null;
+  if (raw.likes && typeof raw.likes === 'object') {
+    const pick = (list, known) => [...new Set((Array.isArray(list) ? list : []).filter((key) => typeof key === 'string' && Object.hasOwn(known, key)))];
+    const likes = { proteins: pick(raw.likes.proteins, PROTEINS), veg: pick(raw.likes.veg, VEGETABLES) };
+    if (likes.proteins.length || likes.veg.length) week.likes = likes;
+  }
+  return week.shakes || week.want.length || week.skip.length || week.out.length || week.likes ? week : null;
 }
 
 /** Use these shakes and week plans from now on. */
@@ -484,15 +515,128 @@ function resolveWeek(monday, wishes) {
       }
     }
   }
+  if (wishes && wishes.likes) pickLiked(days, wishes);
   return { monday, planned: Boolean(wishes), days };
 }
+
+/**
+ * Lunches and dinners from the menu that are not what you feel like this
+ * week are swapped for ones that are. A meal you asked for, a meal out and a
+ * shake are left alone. Among the meals of a protein you picked, used fewer
+ * than twice that week, it takes, in order: one with more of the vegetables
+ * you picked, one of the protein used least so far, not the same as the day
+ * before or after, the meal used least, and then the next one along from a
+ * point that moves with the day. When none is left (no lunch has beef, say), the menu's
+ * meal stays.
+ */
+function pickLiked(days, wishes) {
+  const { likes } = wishes;
+  const skip = new Set(wishes.skip);
+  const uses = new Map();
+  const proteinUses = new Map();
+  const add = (map, key, n) => map.set(key, (map.get(key) || 0) + n);
+  // Proteins are shared out among the dinners, and separately among the lunches.
+  const count = (meal, n = 1) => {
+    add(uses, meal.id, n);
+    for (const p of proteinsOf(meal)) add(proteinUses, `${meal.slot}:${p}`, n);
+  };
+  // Every meal the week holds counts from the start, so a meal kept later in
+  // the week is not picked twice before it as well.
+  const open = [];
+  for (const day of days) {
+    for (const slot of LIKE_SLOTS) {
+      const cell = day.cells[slot];
+      if (cell.kind === 'shake' || cell.kind === 'out') continue;
+      count(cell.meal);
+      if ((cell.kind === 'menu' || cell.kind === 'instead') && !fitsLikes(cell.meal, likes)) open.push({ day, slot });
+    }
+  }
+  const vegScore = (meal) => vegetablesOf(meal).filter((v) => likes.veg.includes(v)).length;
+  const proteinScore = (meal) => {
+    const mine = proteinsOf(meal).filter((p) => !likes.proteins.length || likes.proteins.includes(p));
+    return mine.length ? Math.min(...mine.map((p) => proteinUses.get(`${meal.slot}:${p}`) || 0)) : 0;
+  };
+  const proteinOk = (meal) => fitsLikes(meal, { ...likes, veg: [] });
+  for (const { day, slot } of open) {
+    const cell = day.cells[slot];
+    const options = mealsForSlot(slot).filter((meal) => !skip.has(meal.id) && proteinOk(meal) && (uses.get(meal.id) || 0) < MAX_LIKED_REPEATS);
+    const index = days.indexOf(day);
+    const nextDoor = [index - 1, index + 1].filter((i) => i >= 0 && i < days.length).map((i) => days[i].cells[slot].meal.id);
+    const start = rotationIndex(day.date) % Math.max(1, options.length);
+    const rank = (meal, i) => [
+      -Math.min(vegScore(meal), 2),
+      proteinScore(meal),
+      nextDoor.includes(meal.id) ? 1 : 0,
+      uses.get(meal.id) || 0,
+      (i - start + options.length) % options.length,
+    ];
+    let best = null;
+    options.forEach((meal, i) => {
+      const r = rank(meal, i);
+      if (!best || compare(r, best.r) < 0) best = { meal, r };
+    });
+    // Keep the menu's meal when nothing fits, or when it is already the right
+    // protein and nothing that fits has more of the vegetables you picked.
+    const current = cell.meal;
+    const keep = !best || best.meal.id === current.id
+      || (proteinOk(current) && !skip.has(current.id) && vegScore(best.meal) <= vegScore(current) && (uses.get(current.id) || 0) <= MAX_LIKED_REPEATS);
+    if (keep) continue;
+    count(current, -1);
+    count(best.meal);
+    day.cells[slot] = { kind: 'pick', meal: best.meal, instead: cell.instead || cell.meal };
+  }
+  for (const slot of LIKE_SLOTS) {
+    spreadOut(days, slot);
+    // Moved back onto the day the menu had it: then it is the menu's meal again.
+    for (const day of days) {
+      const cell = day.cells[slot];
+      if (cell.kind === 'pick' && cell.meal.id === cell.instead.id) day.cells[slot] = { kind: 'menu', meal: cell.meal };
+    }
+  }
+}
+
+/**
+ * Picking day by day cannot see ahead, so the same meal can land on two days
+ * in a row. Swap the meals of two picked days whenever that leaves fewer such
+ * pairs, until no swap helps. The same meals are planned, only on other days.
+ */
+function spreadOut(days, slot) {
+  const ids = () => days.map((day) => day.cells[slot].meal.id);
+  const pairs = (list) => list.reduce((n, id, i) => n + (i > 0 && id === list[i - 1] ? 1 : 0), 0);
+  const picked = days.map((day, i) => (day.cells[slot].kind === 'pick' ? i : -1)).filter((i) => i >= 0);
+  for (let improved = true; improved;) {
+    improved = false;
+    const now = pairs(ids());
+    if (!now) return;
+    for (const [n, i] of picked.entries()) {
+      for (const j of picked.slice(n + 1)) {
+        const a = days[i].cells[slot];
+        const b = days[j].cells[slot];
+        if (a.meal.id === b.meal.id) continue;
+        [a.meal, b.meal] = [b.meal, a.meal];
+        if (pairs(ids()) < now) {
+          improved = true;
+          break;
+        }
+        [a.meal, b.meal] = [b.meal, a.meal];
+      }
+      if (improved) break;
+    }
+  }
+}
+
+const compare = (a, b) => {
+  for (let i = 0; i < a.length; i += 1) if (a[i] !== b[i]) return a[i] - b[i];
+  return 0;
+};
 
 /**
  * One week, Monday to Sunday, with the shakes and that week's wishes laid
  * over the menu. base = true leaves the week's wishes out.
  * Returns { monday, planned, days: [{ date, shakes, snackShake, cells }] }.
  * cells: { breakfast, lunch, dinner }, each { kind, meal, instead? } with kind
- * 'menu' | 'shake' | 'want' | 'out' | 'instead' (stands in for a skipped meal).
+ * 'menu' | 'shake' | 'want' | 'out' | 'instead' (stands in for a skipped meal)
+ * | 'pick' (swapped in to fit the proteins and vegetables you feel like).
  */
 export function weekPlan(monday, { base = false } = {}) {
   const version = planVersion();

@@ -18,6 +18,8 @@ import {
   formatNumber,
   formatTime,
   getMealTimes,
+  LIKE_SLOTS,
+  fitsLikes,
   isShake,
   isSnackSlot,
   isValidDate,
@@ -46,10 +48,11 @@ import {
   weekPlan,
   weekSignatures,
   weekWishes,
+  vegetablesOf,
   weekdayIndex,
   withTargets,
 } from './core.js';
-import { FOODS, FOOD_NAMES } from './foods.js';
+import { FOODS, FOOD_NAMES, PROTEINS, VEGETABLES } from './foods.js';
 import { renderWeightChart } from './chart.js';
 import {
   AISLES,
@@ -955,7 +958,7 @@ function groceriesView() {
     ${groceryControls(fit)}
     ${budgetCard(fit)}
     <p class="notice">${ICON.warn}<span>The list follows your plan, which has no peanuts or tree nuts. The app cannot read a package, so read the label on anything marked &ldquo;Check the label&rdquo; and on any brand that is new to you.</span></p>
-    ${list.shakes.length ? `<p class="hint">Not on this list: ${esc(list.shakes.map(({ name, count }) => `${count} ${count === 1 ? lower(name) : `${lower(name)}s`}`).join(' and '))} for these ${list.days} days. Buy ${list.shakes.length === 1 && list.shakes[0].count === 1 ? 'it' : 'them'} the way you usually do, and read the label for nuts.</p>` : ''}
+    ${list.shakes.length ? `<p class="hint">Not on this list: ${esc(list.shakes.map(({ name, count }) => `${count} × ${name}`).join(' and '))} for these ${list.days} days. Buy ${list.shakes.length === 1 && list.shakes[0].count === 1 ? 'it' : 'them'} the way you usually do, and read the label for nuts.</p>` : ''}
     ${list.numbersOnly.length ? `<p class="hint">${esc(list.numbersOnly.join(', '))} ${list.numbersOnly.length === 1 ? 'is' : 'are'} entered as totals, with no ingredients, so ${list.numbersOnly.length === 1 ? 'it adds' : 'they add'} nothing to this list.</p>` : ''}
     ${list.unmapped.length ? `<p class="notice notice--warn" role="alert">${ICON.warn}<span>The price list has no entry for ${esc(list.unmapped.map((food) => food.replace(/_/g, ' ')).join(', '))}, so ${list.unmapped.length === 1 ? 'it is' : 'they are'} missing from this list. The meals still need ${list.unmapped.length === 1 ? 'it' : 'them'}.</span></p>` : ''}
     ${count ? `
@@ -2212,12 +2215,12 @@ function shakesPage() {
         <li>
           <button type="button" class="option${current ? ' is-current' : ''}" data-action="choose-shake" data-meal="${esc(meal.id)}" data-key="shake-${esc(meal.id)}" ${current ? 'aria-current="true"' : ''}>
             <span class="option__name">${esc(meal.name)}${current ? '<span class="option__note">In the plan</span>' : ''}</span>
-            <span class="option__nums">${formatNumber(meal.kcal)} kcal, ${meal.protein} g protein${meal.origin === 'built-in' ? ', typical numbers' : ''}</span>
+            <span class="option__nums">${formatNumber(meal.kcal)} kcal, ${meal.protein} g protein${meal.origin === 'built-in' ? ', from the label' : ''}</span>
           </button>
         </li>`;
   }).join('')}
       </ul>
-      <p class="form-help">The built-in numbers are typical ones. Set them from your own shake&rsquo;s label so the day adds up.</p>
+      <p class="form-help">The numbers are from one flavor&rsquo;s label; flavors differ by 10 to 30 kcal. If yours differs, set its label numbers so the day adds up.</p>
       <div class="btn-row">
         ${chosen ? `<button type="button" class="btn btn--primary" data-action="edit-meal" data-meal="${esc(chosen.id)}" data-key="edit-shake">Set its label numbers</button>` : ''}
         <button type="button" class="btn" data-action="new-meal" data-slot="shake" data-key="new-shake">Add another shake</button>
@@ -2256,6 +2259,7 @@ function wishSummary(monday) {
   const wishes = weekWishes(monday);
   if (!wishes) return 'Nothing asked for yet';
   const parts = [];
+  if (wishes.likes) parts.push(likesText(wishes.likes));
   if (wishes.want.length) parts.push(`${wishes.want.length} ${wishes.want.length === 1 ? 'meal' : 'meals'} wanted`);
   if (wishes.out.length) parts.push(`${wishes.out.length} eaten out`);
   if (wishes.skip.length) parts.push(`${wishes.skip.length} left out`);
@@ -2276,7 +2280,9 @@ function weekLinks() {
     <section aria-labelledby="week-links">
       <div class="rule rule--medium"></div>
       <h2 id="week-links">Plan your week</h2>
-      <p>Say which meals you want, when you are eating out and how many shakes. Fuel fits the rest of the week around it.</p>
+      <p>${weekdayIndex(todayStr()) >= 5 && !weekWishes(next)
+    ? 'It&rsquo;s the weekend: pick the proteins and vegetables you want next week, and Fuel picks the meals.'
+    : 'Pick the proteins and vegetables you want, meals out and shakes. Fuel fits the rest of the week around it.'}</p>
       <nav class="rows" aria-labelledby="week-links">
         ${row(first, `This week, ${shortRange(first)}`)}
         ${row(next, `Next week, ${shortRange(next)}`)}
@@ -2369,7 +2375,7 @@ function trackSection(monday, model) {
     </section>`;
 }
 
-const SLOT_TAGS = { want: 'You asked', instead: 'Stand-in' };
+const SLOT_TAGS = { want: 'You asked', instead: 'Stand-in', pick: 'Your pick' };
 
 function weekDay(monday, day, usual, wishes) {
   const asked = wishes.shakes && wishes.shakes[day.d] !== null ? wishes.shakes[day.d] : usual;
@@ -2406,6 +2412,81 @@ function weekDay(monday, day, usual, wishes) {
     </section>`;
 }
 
+// ---- what you feel like
+
+const likesText = (likes) => [...likes.proteins.map((key) => PROTEINS[key].label), ...likes.veg.map((key) => lower(VEGETABLES[key].label))].join(', ');
+
+/** The vegetables any lunch or dinner uses, so every one offered can come up. */
+function vegetablesOnOffer() {
+  const used = new Set(LIKE_SLOTS.flatMap((slot) => mealsForSlot(slot).flatMap(vegetablesOf)));
+  return Object.keys(VEGETABLES).filter((key) => used.has(key));
+}
+
+function chip(monday, kind, key, label, on) {
+  return `<button type="button" class="chip" aria-pressed="${on}" data-action="week-like" data-monday="${monday}" data-kind="${kind}" data-value="${key}" data-key="like-${kind}-${key}">${on ? ICON.check : ''}${esc(label)}</button>`;
+}
+
+/** What the picks give: the lunches and dinners now planned, and which still are not what you picked. */
+function likesResult(monday, likes) {
+  const { days } = weekPlan(monday);
+  const open = firstOpenDay(monday);
+  const orList = (words) => (words.length > 2 ? `${words.slice(0, -1).join(', ')} or ${words[words.length - 1]}` : words.join(' or '));
+  const proteinWords = orList(likes.proteins.map((key) => lower(PROTEINS[key].label)));
+  const lines = [];
+  for (const slot of ['dinner', 'lunch']) {
+    const kinds = KIND_PLURALS[slot];
+    if (likes.proteins.length && !mealsForSlot(slot).some((meal) => fitsLikes(meal, { ...likes, veg: [] }))) {
+      lines.push(`No ${slot} has ${proteinWords}, so ${kinds.toLowerCase()} stay as planned.`);
+      continue;
+    }
+    const counts = new Map();
+    const noVeg = [];
+    const fromMenu = [];
+    for (const day of days.slice(open)) {
+      const { kind, meal } = day.cells[slot];
+      if (kind === 'out' || kind === 'shake') continue;
+      const name = DAY_NAMES[days.indexOf(day)];
+      if (fitsLikes(meal, likes)) counts.set(meal.name, (counts.get(meal.name) || 0) + 1);
+      else if (fitsLikes(meal, { ...likes, veg: [] })) noVeg.push(name);
+      else fromMenu.push(name);
+    }
+    const got = [...counts].map(([name, n]) => (n > 1 ? `${name} (${n})` : name));
+    if (got.length) lines.push(`${kinds}: ${got.join('; ')}.`);
+    const list = (names) => (names.length > 2 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names.join(' and '));
+    const vegWords = orList(likes.veg.map((key) => lower(VEGETABLES[key].label)));
+    if (noVeg.length) {
+      const why = mealsForSlot(slot).some((meal) => fitsLikes(meal, likes))
+        ? `the ${kinds.toLowerCase()} with ${vegWords} are already on twice`
+        : `no ${proteinWords ? `${proteinWords} ` : ''}${slot} has ${vegWords}`;
+      lines.push(`${list(noVeg)}: ${proteinWords ? `${proteinWords} ` : ''}without ${vegWords}, because ${why}.`);
+    }
+    if (fromMenu.length) {
+      lines.push(`${list(fromMenu)}: the menu's ${slot}, because every ${slot} that fits is already on twice this week.`);
+    }
+  }
+  return lines;
+}
+
+function likesSection(monday, wishes) {
+  const likes = wishes.likes || { proteins: [], veg: [] };
+  const any = likes.proteins.length || likes.veg.length;
+  const result = any ? likesResult(monday, likes) : [];
+  return `
+    <section aria-labelledby="wk-likes">
+      <h2 id="wk-likes">What you feel like</h2>
+      <p class="form-help">Pick any. Fuel swaps lunches and dinners for ones with these, and keeps every day at your target. Breakfasts stay.</p>
+      <h3 class="chips__title" id="wk-proteins">Protein</h3>
+      <div class="chips" role="group" aria-labelledby="wk-proteins">
+        ${Object.entries(PROTEINS).map(([key, { label }]) => chip(monday, 'proteins', key, label, likes.proteins.includes(key))).join('')}
+      </div>
+      <h3 class="chips__title" id="wk-veg">Vegetables</h3>
+      <div class="chips" role="group" aria-labelledby="wk-veg">
+        ${vegetablesOnOffer().map((key) => chip(monday, 'veg', key, VEGETABLES[key].label, likes.veg.includes(key))).join('')}
+      </div>
+      ${result.length ? `<ul class="reasons likes-result">${result.map((text) => `<li>${esc(text)}</li>`).join('')}</ul>` : ''}
+    </section>`;
+}
+
 function weekView(monday) {
   const first = mondayOf(todayStr());
   const wishes = weekWishes(monday) || emptyWishes();
@@ -2429,6 +2510,7 @@ function weekView(monday) {
       <a href="#/week/${first}" ${monday === first ? 'aria-current="page"' : ''} data-key="tab-this">This week</a>
       <a href="#/week/${addDays(first, 7)}" ${monday !== first ? 'aria-current="page"' : ''} data-key="tab-next">Next week</a>
     </nav>
+    ${likesSection(monday, wishes)}
     ${trackSection(monday, model)}
 
     <section aria-labelledby="wk-shakes">
@@ -3036,6 +3118,15 @@ const actions = {
       wishes.shakes = counts;
     });
     toast(n ? `${n} ${n === 1 ? 'shake' : 'shakes'} a day ${lower(weekLabel(monday))}` : `No shakes ${lower(weekLabel(monday))}`);
+  },
+  'week-like': (el) => {
+    const { monday, kind, value } = el.dataset;
+    if (!['proteins', 'veg'].includes(kind)) return;
+    editWeek(monday, (wishes) => {
+      const likes = wishes.likes || { proteins: [], veg: [] };
+      likes[kind] = likes[kind].includes(value) ? likes[kind].filter((key) => key !== value) : [...likes[kind], value];
+      wishes.likes = likes;
+    });
   },
   'open-want': (el) => openWantSheet(el.dataset.monday),
   'week-want': (el) => {

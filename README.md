@@ -111,7 +111,7 @@ If you add an ingredient to `js/foods.js`, add it to an item's `foods` in the pr
 
 - The first shake takes the place of the snack, the second of breakfast, the third of lunch. Dinner is always a meal.
 - A shake is lighter than what it replaces, so the plan adds a mid-morning snack, and on bigger days some food to go with a shake, until the day is back at your target. It does not plan a day under your target to make room for shakes.
-- Two shakes are built in, with typical numbers. Set them from your own shake's label with **Set its label numbers**, or add a shake of your own.
+- Two shakes are built in: SlimFast Advanced Nutrition chocolate (180 kcal, 20 g protein), the plan's shake until you choose another, and Equate High Performance Protein (160 kcal, 30 g protein). The numbers are from one flavor's label; if yours differs, set it with **Set its label numbers**, or add a shake of your own.
 - Any single meal can be swapped for a shake, or a shake for a meal, from the Plan tab.
 - Shakes are not priced on the grocery list. The list says how many the days ahead call for.
 
@@ -121,6 +121,7 @@ Read the label of every shake for nuts. Some contain almond or other tree nuts, 
 
 At the top of the **Plan** tab, **This week** and **Next week** open a page where you say what you want, and the week is worked out again around it. There is no AI in it: the same wishes always give the same week.
 
+- **What you feel like.** Tap the proteins (chicken, beef, fish, turkey) and vegetables you want. Lunches and dinners that are not one of them are swapped for ones that are, with your vegetables first. No meal comes up more than twice in the week or two days running, the proteins are shared out, and breakfasts stay. When there are not enough matching meals, the rest keep the menu's, and the page says which days and why. The page lists what you get, and the grocery list follows.
 - **Shakes a day** for that week, or a different number on one day.
 - **Meals you want.** Pick a meal and it goes on a day: where the menu already has it, or else the first free day. You can move it. A breakfast or lunch you ask for is served as a meal, so that day's shake moves to the next meal.
 - **Eating out.** A day, a meal and a size (or the calories if you know them). The rest of that day is planned around the estimate.
