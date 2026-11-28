@@ -575,6 +575,50 @@ const RAW_MEALS = [
     method: 'Salt and pepper the cucumber and scoop up the cottage cheese with it.',
   },
   {
+    id: 's-cottage-dragonfruit', slot: 'snack', name: 'Cottage cheese with dragon fruit and blueberries', mins: 3,
+    items: [
+      ['cottage_cheese', 226, '1 cup 2% cottage cheese'],
+      ['dragonfruit', 140, '1 cup dragon fruit cubes, fresh or thawed'],
+      ['blueberries', 75, '½ cup blueberries'],
+    ],
+    method: 'Top the cottage cheese with the fruit.',
+  },
+  {
+    id: 's-berries-cheese', slot: 'snack', name: 'Mixed berries and cheese cubes', mins: 2,
+    items: [
+      ['blueberries', 75, '½ cup blueberries'],
+      ['raspberries', 60, '½ cup raspberries'],
+      ['blackberries', 70, '½ cup blackberries'],
+      ['cheddar_cubes', 42, '1½ oz cheddar cheese cubes, about 9'],
+    ],
+    method: 'Rinse the berries. Count out the cheese rather than eating from the bag.',
+  },
+  {
+    id: 's-dragonfruit-yogurt', slot: 'snack', name: 'Greek yogurt with dragon fruit', mins: 2,
+    items: [
+      ['greek_yogurt', 227, '1 cup nonfat plain Greek yogurt'],
+      ['dragonfruit', 140, '1 cup dragon fruit cubes, fresh or thawed'],
+    ],
+    method: 'Top the yogurt with the dragon fruit.',
+  },
+  {
+    id: 's-grapes-cheese', slot: 'snack', name: 'Grapes and cheese cubes', mins: 1,
+    items: [
+      ['grapes', 150, '1 cup grapes'],
+      ['cheddar_cubes', 28, '1 oz cheddar cheese cubes, about 6'],
+    ],
+    method: 'Portion both into a bowl: grapes and cheese are easy to overeat from the bag.',
+  },
+  {
+    id: 's-yogurt-berries', slot: 'snack', name: 'Greek yogurt with raspberries and blackberries', mins: 2,
+    items: [
+      ['greek_yogurt', 227, '1 cup nonfat plain Greek yogurt'],
+      ['raspberries', 60, '½ cup raspberries'],
+      ['blackberries', 70, '½ cup blackberries'],
+    ],
+    method: 'Top the yogurt with the berries.',
+  },
+  {
     // Only offered as a swap: too little protein for the app to pick on its own.
     id: 's-apple', slot: 'snack', name: 'An apple', mins: 1, manualOnly: true,
     items: [['apple', 182, '1 medium apple']],
