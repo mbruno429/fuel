@@ -1921,3 +1921,43 @@ button.log-row {
   color: var(--ink-2);
   font-size: 0.85rem;
 }
+
+/* Picks you can toggle, like ticking a box on a form. */
+.chips__title {
+  margin: 14px 0 6px;
+  font-size: 0.95rem;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 700 0.9rem/1 var(--font-body);
+  cursor: pointer;
+}
+
+.chip svg {
+  width: 16px;
+  height: 16px;
+}
+
+.chip[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.likes-result {
+  margin-top: 14px;
+}

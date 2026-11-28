@@ -656,17 +656,19 @@ const RAW_MEALS = [
   // a little and can be set under Settings > Shakes. They only enter the plan
   // when shakes are turned on.
   {
+    // SlimFast Advanced Nutrition Creamy Chocolate, 11 fl oz bottle. The first shake
+    // listed is the plan's shake until you choose another.
+    id: 'k-meal', slot: 'shake', name: 'SlimFast chocolate shake', mins: 1, items: [],
+    facts: { kcal: 180, protein: 20, carbs: 7, fat: 9, fiber: 5 },
+    method: 'Ready to drink. Shake the bottle first.',
+  },
+  {
     // Equate High Performance Protein Shake, chocolate, 11 fl oz. Vanilla is 170 kcal.
     id: 'k-protein', slot: 'shake', name: 'Protein shake (Equate)', mins: 1, items: [],
     facts: { kcal: 160, protein: 30, carbs: 5, fat: 3, fiber: 0 },
     method: 'Ready to drink. Shake the bottle first.',
   },
-  {
-    // SlimFast Advanced Nutrition, 11 fl oz bottle, chocolate or vanilla cream.
-    id: 'k-meal', slot: 'shake', name: 'Meal replacement shake (SlimFast)', mins: 1, items: [],
-    facts: { kcal: 180, protein: 20, carbs: 7, fat: 9, fiber: 5 },
-    method: 'Ready to drink. Shake the bottle first.',
-  },
+
 ];
 
 // Two-week rotation. Day 0 is the Monday of week A, day 7 the Monday of week B.

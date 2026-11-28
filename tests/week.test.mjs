@@ -12,17 +12,21 @@ import {
   addDays,
   buildRemindersICS,
   cleanWeek,
+  fitsLikes,
   isShake,
   mondayOf,
   outMeal,
+  MAX_LIKED_REPEATS,
   placeWant,
   planForDate,
+  proteinsOf,
   planVersion,
   remindersSignature,
   setPlanContext,
   shakeIn,
   shakesPerDay,
   theShake,
+  vegetablesOf,
   weekBudgets,
   weekPlan,
   weekSignatures,
@@ -107,8 +111,10 @@ test('the chosen shake is the one used, and an unknown choice falls back to the 
     assert.equal(theShake().id, 'k-meal');
     assert.equal(slotOf(planForDate(MON, 1800), 'breakfast').meal.id, 'k-meal');
   });
-  withPlan({ shakes: { perDay: 2, id: 'b-oats' } }, () => assert.equal(theShake().id, 'k-protein'));
-  withPlan({ shakes: { perDay: 2, id: 'gone' } }, () => assert.equal(theShake().id, 'k-protein'));
+  // Until one is chosen, it is the SlimFast chocolate shake.
+  withPlan({ shakes: { perDay: 2, id: null } }, () => assert.equal(theShake().id, 'k-meal'));
+  withPlan({ shakes: { perDay: 2, id: 'b-oats' } }, () => assert.equal(theShake().id, 'k-meal'));
+  withPlan({ shakes: { perDay: 2, id: 'gone' } }, () => assert.equal(theShake().id, 'k-meal'));
 });
 
 test('a day with shakes still comes to its target: food fills what the shakes leave', () => {
@@ -320,6 +326,153 @@ test('placing a wanted meal: where the menu has it, else the first free day, a m
   withPlan({ shakes: { perDay: 2, id: 'k-protein' }, weeks: { [MON]: { shakes: [null, null, null, null, null, 1, null] } } }, () => {
     assert.equal(placeWant(MON, 'b-oats', 0), 5);
     assert.equal(placeWant(MON, 'b-oats', 6), 6, 'or takes a shake\'s place when no meal is left');
+  });
+});
+
+test('meals are known by their protein and vegetables', () => {
+  assert.deepEqual(proteinsOf(mealById('d-salmon')), ['fish']);
+  assert.deepEqual(proteinsOf(mealById('d-beefbroc')), ['beef']);
+  assert.deepEqual(proteinsOf(mealById('l-wrap')), ['turkey']);
+  assert.deepEqual(vegetablesOf(mealById('l-quinoa')).sort(), ['broccoli', 'peppers', 'zucchini']);
+  assert.deepEqual(vegetablesOf(mealById('l-chili')).sort(), ['onions', 'peppers', 'tomatoes'], 'canned and fresh tomatoes are one pick');
+  assert.ok(fitsLikes(mealById('d-salmon'), { proteins: ['fish'], veg: [] }));
+  assert.ok(!fitsLikes(mealById('d-salmon'), { proteins: ['beef'], veg: [] }));
+  assert.ok(!fitsLikes(mealById('d-salmon'), { proteins: ['fish'], veg: ['asparagus'] }));
+  assert.ok(fitsLikes(mealById('d-cod'), { proteins: [], veg: ['asparagus'] }));
+  assert.ok(fitsLikes(mealById('d-cod'), null));
+  // Every lunch and dinner has one of the proteins you can pick.
+  for (const slot of ['lunch', 'dinner']) for (const meal of mealsForSlot(slot)) assert.equal(proteinsOf(meal).length, 1, meal.id);
+});
+
+test('picks are checked on the way in', () => {
+  assert.deepEqual(cleanWeek({ likes: { proteins: ['fish', 'fish', 'tofu', 3], veg: ['broccoli', 'kale'] } }).likes, { proteins: ['fish'], veg: ['broccoli'] });
+  assert.equal(cleanWeek({ likes: { proteins: [], veg: [] } }), null, 'nothing picked is nothing asked for');
+  assert.equal(cleanWeek({ likes: 'fish' }), null);
+});
+
+const dinners = (week) => week.days.map((d) => d.cells.dinner.meal.id);
+const lunches = (week) => week.days.map((d) => d.cells.lunch.meal.id);
+const uses = (ids) => ids.reduce((m, id) => m.set(id, (m.get(id) || 0) + 1), new Map());
+
+test('the proteins you pick fill the week, a meal at most twice, never the same two days running', () => {
+  for (const proteins of [['fish'], ['beef'], ['chicken'], ['fish', 'beef'], ['chicken', 'fish', 'beef'], ['turkey']]) {
+    for (const monday of [MON, NEXT]) {
+      withPlan({ weeks: { [monday]: { likes: { proteins, veg: [] } } } }, () => {
+        const week = weekPlan(monday);
+        const base = weekPlan(monday, { base: true });
+        week.days.forEach((day, d) => {
+          for (const slot of ['lunch', 'dinner']) {
+            const cell = day.cells[slot];
+            const before = base.days[d].cells[slot].meal;
+            if (cell.kind === 'pick') {
+              assert.ok(fitsLikes(cell.meal, { proteins, veg: [] }), `${monday} ${d} ${slot}: ${cell.meal.id} is not ${proteins}`);
+              assert.equal(cell.instead.id, before.id);
+              assert.notEqual(cell.meal.id, before.id);
+            } else {
+              assert.equal(cell.meal.id, before.id, 'anything not picked is the menu');
+            }
+          }
+          assert.deepEqual(day.cells.breakfast, base.days[d].cells.breakfast, 'breakfasts stay');
+        });
+        // Picked meals: at most twice, and not two days running when the menu did not already do that.
+        for (const slot of ['lunch', 'dinner']) {
+          const cells = week.days.map((d) => d.cells[slot]);
+          const ids = cells.map((c) => c.meal.id);
+          cells.forEach((cell, d) => {
+            if (cell.kind !== 'pick') return;
+            assert.ok(uses(ids).get(cell.meal.id) <= MAX_LIKED_REPEATS, `${cell.meal.id} more than twice`);
+          });
+          assert.ok(Math.max(...uses(ids).values()) <= MAX_LIKED_REPEATS, `${proteins} ${slot}: a meal more than twice in ${ids}`);
+          const runs = ids.filter((id, i) => i > 0 && id === ids[i - 1] && (cells[i].kind === 'pick' || cells[i - 1].kind === 'pick')).length;
+          assert.ok(runs <= 1, `${proteins} ${slot}: ${ids}`);
+        }
+        // Every dinner fits when there are enough fitting dinners to go round.
+        const fitting = mealsForSlot('dinner').filter((meal) => fitsLikes(meal, { proteins, veg: [] })).length;
+        const fits = week.days.filter((d) => fitsLikes(d.cells.dinner.meal, { proteins, veg: [] })).length;
+        assert.ok(fits >= Math.min(7, fitting * MAX_LIKED_REPEATS) - 0, `${proteins}: ${fits} of 7 dinners fit with ${fitting} to choose from`);
+      });
+    }
+  }
+});
+
+test('fish only: two salmon and two cod nights, tuna at most twice at lunch, and the rest as planned', () => {
+  withPlan({ weeks: { [MON]: { likes: { proteins: ['fish'], veg: [] } } } }, () => {
+    const week = weekPlan(MON);
+    const d = uses(dinners(week));
+    assert.equal(d.get('d-salmon'), 2);
+    assert.equal(d.get('d-cod'), 2);
+    assert.ok(uses(lunches(week)).get('l-tuna') <= 2);
+    // No dinner two nights running.
+    dinners(week).forEach((id, i, all) => assert.ok(i === 0 || id !== all[i - 1], `${id} two nights running: ${all}`));
+  });
+});
+
+test('with vegetables picked, a menu meal kept late in the week still counts toward twice', () => {
+  for (const monday of [MON, NEXT]) {
+    withPlan({ weeks: { [monday]: { likes: { proteins: ['beef'], veg: ['broccoli'] } } } }, () => {
+      assert.ok(Math.max(...uses(dinners(weekPlan(monday))).values()) <= MAX_LIKED_REPEATS, dinners(weekPlan(monday)).join(' '));
+    });
+  }
+});
+
+test('vegetables decide among the meals of your protein, and only vegetables can be picked too', () => {
+  withPlan({ weeks: { [MON]: { likes: { proteins: ['beef'], veg: ['broccoli'] } } } }, () => {
+    const d = dinners(weekPlan(MON));
+    assert.equal(uses(d).get('d-beefbroc'), 2, 'beef and broccoli first, but only twice');
+    assert.ok(d.filter((id) => ['d-burger', 'd-steak', 'd-beefbroc'].includes(id)).length >= 6, 'then the other beef dinners');
+    assert.deepEqual(lunches(weekPlan(MON)), lunches(weekPlan(MON, { base: true })), 'no lunch has beef, so lunches stay');
+  });
+  withPlan({ weeks: { [MON]: { likes: { proteins: [], veg: ['asparagus'] } } } }, () => {
+    const week = weekPlan(MON);
+    assert.equal(uses(dinners(week)).get('d-cod'), 2, 'the one dinner with asparagus, twice');
+    // Dinners without asparagus stay as the menu has them: no other dinner is better.
+    week.days.forEach((day, i) => {
+      if (day.cells.dinner.meal.id !== 'd-cod') assert.equal(day.cells.dinner.meal.id, weekPlan(MON, { base: true }).days[i].cells.dinner.meal.id);
+    });
+  });
+});
+
+test('picks leave meals you asked for, meals out, shakes and left-out meals alone', () => {
+  const wishes = {
+    likes: { proteins: ['fish'], veg: [] },
+    want: [{ id: 'd-tacos', day: 1 }],
+    out: [{ day: 4, slot: 'dinner', kcal: 1300 }],
+    skip: ['d-salmon'],
+  };
+  withPlan({ shakes: { perDay: 3, id: 'k-meal' }, weeks: { [MON]: wishes } }, () => {
+    const week = weekPlan(MON);
+    assert.equal(week.days[1].cells.dinner.meal.id, 'd-tacos');
+    assert.equal(week.days[4].cells.dinner.kind, 'out');
+    assert.ok(!dinners(week).includes('d-salmon'), 'salmon is left out, so cod is the only fish dinner');
+    assert.equal(uses(dinners(week)).get('d-cod'), 2);
+    assert.ok(week.days.every((d) => d.cells.lunch.kind === 'shake'), 'three shakes a day: lunch is a shake, not tuna');
+  });
+});
+
+test('picks share the week among the proteins, keep what you asked for, and leave breakfast alone', () => {
+  for (const monday of [MON, NEXT]) {
+    withPlan({ weeks: { [monday]: { likes: { proteins: ['chicken', 'fish', 'beef'], veg: [] } } } }, () => {
+      const counts = { chicken: 0, fish: 0, beef: 0 };
+      for (const id of dinners(weekPlan(monday))) counts[proteinsOf(mealById(id))[0]] += 1;
+      assert.ok(Object.values(counts).every((n) => n >= 2), `${monday}: ${JSON.stringify(counts)}`);
+    });
+    withPlan({ weeks: { [monday]: { likes: { proteins: ['fish'], veg: [] }, want: [{ id: 'd-tacos', day: 2 }] } } }, () => {
+      assert.equal(weekPlan(monday).days[2].cells.dinner.meal.id, 'd-tacos', 'a turkey dinner you asked for stays');
+    });
+    withPlan({ weeks: { [monday]: { likes: { proteins: [], veg: ['peppers', 'greens', 'tomatoes'] } } } }, () => {
+      const week = weekPlan(monday);
+      const base = weekPlan(monday, { base: true });
+      week.days.forEach((day, i) => assert.equal(day.cells.breakfast.meal.id, base.days[i].cells.breakfast.meal.id));
+    });
+  }
+});
+
+test('picks change the week\'s reminders and are part of the week plan', () => {
+  const before = weekSignatures({ kcalTarget: 1800, today: MON })[MON];
+  withPlan({ weeks: { [MON]: { likes: { proteins: ['fish'], veg: [] } } } }, () => {
+    assert.notEqual(weekSignatures({ kcalTarget: 1800, today: MON })[MON], before);
+    assert.ok(weekPlan(MON).planned);
+    assert.equal(planForDate(MON, 1800).slots.find((s) => s.slot === 'dinner').kind, 'pick');
   });
 });
 
