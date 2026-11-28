@@ -267,7 +267,7 @@ export function pickSnack(budget, rotation, exclude = null, { withShake = false,
   const fits = (low) => pool.filter((s) => s.kcal <= budget + over && s.kcal >= budget - low);
   let options = fits(50);
   if (options.length < 3) options = fits(90);
-  if (options.length < 3) options = fits(130);
+  if (options.length < 2) options = fits(130);
   if (!options.length) {
     const under = pool.filter((s) => s.kcal <= budget + over);
     if (!under.length) return null;
@@ -293,7 +293,8 @@ export const SHAKE_ORDER = ['snack', 'breakfast', 'lunch']; // what the first, s
 export const OUT_KCAL_MIN = 200;
 export const OUT_KCAL_MAX = 3000;
 const SHAKE_DAY_OVER = 40;
-const SPOT_SIZE = 400; // on a shake day, one more food spot for every 400 kcal still to fill
+const SPOT_SIZE = TWO_SNACK_BUDGET; // on a shake day, one food spot for every 460 kcal to fill
+const STILL_SHORT = 90; // and one more when the day is still this far under
 const WANT_LIMIT = 21;
 const SKIP_LIMIT = 40;
 
@@ -674,9 +675,9 @@ export function placeWant(monday, mealId, fromDay = 0) {
 /** Fill a calorie gap with up to one snack per spot. Returns { [spot]: snack }. */
 function fillSpots(gap, spots, rotation) {
   const picks = {};
-  const count = Math.min(spots.length, Math.max(1, Math.ceil(gap / SPOT_SIZE)));
   const used = [];
   let left = gap;
+  let count = Math.min(spots.length, Math.max(1, Math.ceil(gap / SPOT_SIZE)));
   for (let i = 0; i < count; i += 1) {
     const last = i === count - 1;
     const budget = last ? left : Math.round(left / (count - i));
@@ -686,6 +687,8 @@ function fillSpots(gap, spots, rotation) {
     picks[spots[i]] = pick;
     used.push(pick.id);
     left -= pick.kcal;
+    // Still well short after the last one, and a spot to spare: use it too.
+    if (last && left > STILL_SHORT && count < spots.length) count += 1;
   }
   return picks;
 }

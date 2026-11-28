@@ -218,7 +218,7 @@ test('needs add up the planned meals and convert to what you buy', () => {
   const swapped = periodMeals({ start: DAY_ONE, days: 1, kcalFor: () => 1800, swaps: { [DAY_ONE]: { dinner: 'd-cod' } } });
   const afterSwap = itemNeeds(catalog, foodNeeds(swapped)).byItem;
   assert.equal(afterSwap.has('salmon'), false);
-  near(afterSwap.get('cod').grams, 200);
+  near(afterSwap.get('cod').grams, 227);
 
   // Cooked and raw chicken are one thing to buy.
   const chicken = itemNeeds(catalog, new Map([['chicken_raw', { grams: 180, uses: [] }], ['chicken_cooked', { grams: 140, uses: [] }]])).byItem;

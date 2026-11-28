@@ -238,7 +238,6 @@ const RAW_MEALS = [
       ['marinara', 125, '½ cup marinara sauce'],
       ['salad_greens', 100, '2 cups salad greens'],
       ['olive_oil', 4.5, '1 tsp olive oil, with vinegar'],
-      ['parmesan', 5, '1 tbsp grated parmesan'],
     ],
     method: 'Brown the turkey, add the marinara and simmer for 10 minutes. Spoon it over the rice. Dress the salad with the oil and vinegar.',
   },
@@ -294,13 +293,12 @@ const RAW_MEALS = [
   {
     id: 'd-cod', slot: 'dinner', name: 'Baked cod with roasted potatoes and asparagus', mins: 35,
     items: [
-      ['cod_raw', 200, '7 oz cod fillet (raw weight)'],
+      ['cod_raw', 227, '8 oz cod fillet (raw weight)'],
       ['potato', 300, '10½ oz potatoes, cubed'],
       ['asparagus', 150, '9 asparagus spears'],
       ['olive_oil', 13.5, '1 tbsp olive oil'],
-      ['parmesan', 10, '2 tbsp grated parmesan'],
     ],
-    method: 'Roast the potatoes in half the oil at 425°F for 20 minutes. Add the cod and asparagus with the rest of the oil and roast 12 minutes more. Parmesan over the asparagus.',
+    method: 'Roast the potatoes in half the oil at 425°F for 20 minutes. Add the cod and asparagus with the rest of the oil and roast 12 minutes more. Squeeze lemon over the cod and asparagus.',
   },
   {
     id: 'd-parm', slot: 'dinner', name: 'Baked chicken parmesan with rice and salad', mins: 30,
@@ -585,7 +583,8 @@ const RAW_MEALS = [
     method: 'Top the yogurt with the dragon fruit.',
   },
   {
-    id: 's-grapes-cheese', slot: 'snack', name: 'Grapes and cheese cubes', mins: 1,
+    // Only offered as a swap: too little protein for the app to pick on its own.
+    id: 's-grapes-cheese', slot: 'snack', name: 'Grapes and cheese cubes', mins: 1, manualOnly: true,
     items: [
       ['grapes', 150, '1 cup grapes'],
       ['cheddar_cubes', 28, '1 oz cheddar cheese cubes, about 6'],
