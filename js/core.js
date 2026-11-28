@@ -293,6 +293,7 @@ export const SHAKE_ORDER = ['snack', 'breakfast', 'lunch']; // what the first, s
 export const OUT_KCAL_MIN = 200;
 export const OUT_KCAL_MAX = 3000;
 const SHAKE_DAY_OVER = 40;
+const SPOT_SIZE = 400; // on a shake day, one more food spot for every 400 kcal still to fill
 const WANT_LIMIT = 21;
 const SKIP_LIMIT = 40;
 
@@ -673,7 +674,7 @@ export function placeWant(monday, mealId, fromDay = 0) {
 /** Fill a calorie gap with up to one snack per spot. Returns { [spot]: snack }. */
 function fillSpots(gap, spots, rotation) {
   const picks = {};
-  const count = Math.min(spots.length, Math.max(1, Math.ceil(gap / TWO_SNACK_BUDGET)));
+  const count = Math.min(spots.length, Math.max(1, Math.ceil(gap / SPOT_SIZE)));
   const used = [];
   let left = gap;
   for (let i = 0; i < count; i += 1) {

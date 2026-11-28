@@ -18,28 +18,28 @@ import { FOODS, FOOD_NAMES } from './foods.js';
 const RAW_MEALS = [
   // ---------- Breakfasts (about 400 kcal) ----------
   {
-    id: 'b-oats', slot: 'breakfast', name: 'Protein overnight oats', mins: 5,
+    id: 'b-oats', slot: 'breakfast', name: 'Greek yogurt overnight oats with blueberries', mins: 5,
     items: [
       ['oats', 40, '½ cup rolled oats'],
-      ['whey', 30, '1 scoop whey protein'],
-      ['milk_1', 183, '¾ cup 1% milk'],
+      ['greek_yogurt', 227, '1 cup nonfat plain Greek yogurt'],
+      ['milk_1', 120, '½ cup 1% milk'],
       ['chia', 4, '1 tsp chia seeds'],
-      ['banana', 60, '½ medium banana, sliced'],
+      ['blueberries', 75, '½ cup blueberries'],
     ],
-    method: 'Stir the oats, protein powder, milk and chia together in a jar. Refrigerate overnight. Top with the banana.',
+    method: 'Stir the oats, yogurt, milk and chia together in a jar. Refrigerate overnight. Top with the blueberries.',
   },
   {
-    id: 'b-scramble', slot: 'breakfast', name: 'Veggie egg scramble with toast', mins: 10,
+    id: 'b-scramble', slot: 'breakfast', name: 'Veggie egg and turkey scramble with toast', mins: 10,
     items: [
       ['egg', 100, '2 large eggs'],
-      ['egg_whites', 160, '⅔ cup liquid egg whites'],
+      ['deli_turkey', 85, '3 oz deli turkey breast, chopped'],
       ['spinach', 60, '2 cups spinach'],
       ['bell_pepper', 50, '⅓ bell pepper, diced'],
       ['olive_oil', 4.5, '1 tsp olive oil'],
       ['bread_ww', 32, '1 slice whole-wheat toast'],
       ['strawberries', 100, '⅔ cup strawberries'],
     ],
-    method: 'Soften the pepper in the oil, wilt the spinach, then scramble in the eggs and whites. Serve with the toast and berries.',
+    method: 'Soften the pepper in the oil, wilt the spinach, then add the turkey and scramble in the eggs. Serve with the toast and berries.',
   },
   {
     id: 'b-yogurt', slot: 'breakfast', name: 'Greek yogurt power bowl', mins: 3,
@@ -53,15 +53,16 @@ const RAW_MEALS = [
     method: 'Stir the oats and chia into the yogurt and top with the berries and honey.',
   },
   {
-    id: 'b-shake', slot: 'breakfast', name: 'Banana oat protein shake', mins: 3,
+    id: 'b-shake', slot: 'breakfast', name: 'Berry Greek yogurt smoothie', mins: 5,
     items: [
-      ['whey', 30, '1 scoop whey protein'],
-      ['banana', 118, '1 medium banana'],
-      ['oats', 20, '¼ cup rolled oats'],
+      ['greek_yogurt', 227, '1 cup nonfat plain Greek yogurt'],
       ['milk_1', 183, '¾ cup 1% milk'],
-      ['spinach', 30, '1 cup spinach'],
+      ['oats', 20, '¼ cup rolled oats'],
+      ['strawberries', 100, '⅔ cup strawberries, fresh or frozen'],
+      ['blueberries', 75, '½ cup blueberries, fresh or frozen'],
+      ['spinach', 30, '1 cup baby spinach'],
     ],
-    method: 'Blend with a cup of ice until smooth.',
+    method: 'Blend everything until smooth. Frozen berries make it thick and cold without ice.',
   },
   {
     id: 'b-cottage', slot: 'breakfast', name: 'Cottage cheese and berries with egg on toast', mins: 8,
@@ -74,27 +75,27 @@ const RAW_MEALS = [
     method: 'Cook the egg and set it on the toast. Top the cottage cheese with the berries.',
   },
   {
-    id: 'b-burrito', slot: 'breakfast', name: 'Breakfast burrito', mins: 10,
+    id: 'b-burrito', slot: 'breakfast', name: 'Egg and turkey breakfast burrito', mins: 10,
     items: [
       ['tortilla_ww', 49, '1 whole-wheat tortilla (8 inch)'],
       ['egg', 50, '1 large egg'],
-      ['egg_whites', 122, '½ cup liquid egg whites'],
+      ['deli_turkey', 85, '3 oz deli turkey breast, chopped'],
       ['beans', 60, '⅓ cup black beans, rinsed'],
       ['cheese_reduced_fat', 20, '3 tbsp reduced-fat shredded cheese'],
       ['salsa', 32, '2 tbsp salsa'],
     ],
-    method: 'Scramble the egg with the whites, warm the beans, and roll everything up in the tortilla.',
+    method: 'Scramble the egg, warm the turkey and beans with it, and roll everything up in the tortilla.',
   },
   {
-    id: 'b-avotoast', slot: 'breakfast', name: 'Avocado egg toast', mins: 10,
+    id: 'b-avotoast', slot: 'breakfast', name: 'Avocado egg toast with turkey', mins: 10,
     items: [
       ['bread_ww', 64, '2 slices whole-wheat toast'],
       ['avocado', 40, '¼ avocado, mashed'],
       ['egg', 50, '1 large egg'],
-      ['egg_whites', 160, '⅔ cup liquid egg whites'],
+      ['deli_turkey', 85, '3 oz deli turkey breast'],
       ['tomato', 100, '1 small tomato, sliced'],
     ],
-    method: 'Scramble the egg with the whites. Spread the avocado on the toast and top with the eggs and tomato.',
+    method: 'Fry or scramble the egg. Spread the avocado on the toast and top with the turkey, egg and tomato.',
   },
 
   // ---------- Lunches (about 500 kcal) ----------
@@ -113,13 +114,13 @@ const RAW_MEALS = [
     method: 'Spread the hummus on the tortilla, layer on the turkey and vegetables, and roll up. Yogurt and berries on the side.',
   },
   {
-    id: 'l-greek', slot: 'lunch', name: 'Greek chicken salad', mins: 10,
+    id: 'l-greek', slot: 'lunch', name: 'Mediterranean chicken salad', mins: 10,
     items: [
       ['chicken_cooked', 140, '5 oz cooked chicken breast, sliced'],
       ['salad_greens', 120, '2½ cups chopped romaine'],
       ['cucumber', 80, '½ small cucumber, chopped'],
       ['tomato', 80, '1 small tomato, chopped'],
-      ['feta', 30, '1 oz crumbled feta (3 tbsp)'],
+      ['mozzarella', 30, '1 oz fresh mozzarella, cubed'],
       ['chickpeas', 60, '⅓ cup chickpeas, rinsed'],
       ['olive_oil', 9, '2 tsp olive oil'],
     ],
@@ -142,7 +143,7 @@ const RAW_MEALS = [
     id: 'l-bowl', slot: 'lunch', name: 'Chicken burrito bowl', mins: 10,
     items: [
       ['chicken_cooked', 140, '5 oz cooked chicken breast, diced'],
-      ['brown_rice', 100, '½ cup cooked brown rice'],
+      ['white_rice', 95, '½ cup cooked white rice'],
       ['beans', 85, '½ cup black beans, rinsed'],
       ['salsa', 65, '¼ cup salsa'],
       ['avocado', 35, '¼ small avocado, diced'],
@@ -219,26 +220,27 @@ const RAW_MEALS = [
     method: 'Brown the turkey with the seasoning and a splash of water. Warm the tortillas and build the tacos.',
   },
   {
-    id: 'd-salmon', slot: 'dinner', name: 'Baked salmon with brown rice and broccoli', mins: 25,
+    id: 'd-salmon', slot: 'dinner', name: 'Baked salmon with rice and broccoli', mins: 25,
     items: [
       ['salmon_raw', 170, '6 oz salmon fillet (raw weight)'],
-      ['brown_rice', 100, '½ cup cooked brown rice'],
+      ['white_rice', 95, '½ cup cooked white rice'],
       ['broccoli', 200, '2 cups broccoli florets'],
       ['olive_oil', 4.5, '1 tsp olive oil'],
     ],
     method: 'Bake the salmon at 400°F for 12 to 15 minutes with lemon, salt and pepper. Roast or steam the broccoli with the oil.',
   },
   {
-    id: 'd-spaghetti', slot: 'dinner', name: 'Spaghetti with turkey meat sauce and side salad', mins: 25,
+    // The id is kept from when this was spaghetti, so saved menus and logs still find it.
+    id: 'd-spaghetti', slot: 'dinner', name: 'Turkey meat sauce over rice with side salad', mins: 25,
     items: [
-      ['pasta_ww_dry', 64, '2¼ oz whole-wheat spaghetti (dry weight)'],
+      ['white_rice', 170, '1 heaping cup cooked white rice'],
       ['turkey_93_raw', 142, '5 oz 93% lean ground turkey (raw weight)'],
       ['marinara', 125, '½ cup marinara sauce'],
       ['salad_greens', 100, '2 cups salad greens'],
       ['olive_oil', 4.5, '1 tsp olive oil, with vinegar'],
       ['parmesan', 5, '1 tbsp grated parmesan'],
     ],
-    method: 'Brown the turkey, add the marinara and simmer while the pasta cooks. Dress the salad with the oil and vinegar.',
+    method: 'Brown the turkey, add the marinara and simmer for 10 minutes. Spoon it over the rice. Dress the salad with the oil and vinegar.',
   },
   {
     id: 'd-pizza', slot: 'dinner', name: 'Chicken pita pizza with salad', mins: 15,
@@ -301,29 +303,30 @@ const RAW_MEALS = [
     method: 'Roast the potatoes in half the oil at 425°F for 20 minutes. Add the cod and asparagus with the rest of the oil and roast 12 minutes more. Parmesan over the asparagus.',
   },
   {
-    id: 'd-parm', slot: 'dinner', name: 'Baked chicken parmesan with pasta and salad', mins: 30,
+    id: 'd-parm', slot: 'dinner', name: 'Baked chicken parmesan with rice and salad', mins: 30,
     items: [
       ['chicken_raw', 170, '6 oz chicken breast, pounded thin (raw weight)'],
       ['panko', 15, '¼ cup panko breadcrumbs'],
       ['marinara', 125, '½ cup marinara sauce'],
       ['mozzarella', 28, '¼ cup shredded part-skim mozzarella'],
-      ['pasta_ww_dry', 43, '1½ oz whole-wheat pasta (dry weight)'],
+      ['white_rice', 118, '¾ cup cooked white rice'],
       ['salad_greens', 100, '2 cups salad greens'],
       ['olive_oil', 4.5, '1 tsp olive oil, with vinegar'],
     ],
-    method: 'Press the chicken into the panko and bake at 425°F for 15 minutes. Top with half the sauce and the cheese and bake 5 more. Toss the pasta with the rest of the sauce.',
+    method: 'Press the chicken into the panko and bake at 425°F for 15 minutes. Top with half the sauce and the cheese and bake 5 more. Serve over the rice with the rest of the sauce.',
   },
   {
-    id: 'd-eggroll', slot: 'dinner', name: 'Egg roll in a bowl', mins: 20,
+    // The id is kept from when this was an egg roll bowl, so saved menus and logs still find it.
+    id: 'd-eggroll', slot: 'dinner', name: 'Ginger turkey and vegetable rice bowl', mins: 20,
     items: [
       ['turkey_93_raw', 170, '6 oz 93% lean ground turkey (raw weight)'],
-      ['cabbage', 250, '3 cups coleslaw mix'],
+      ['stirfry_veg', 220, '2 cups frozen stir-fry vegetables'],
       ['soy_sauce', 16, '1 tbsp soy sauce'],
       ['sesame_oil', 4.5, '1 tsp sesame oil'],
       ['white_rice', 118, '¾ cup cooked white rice'],
       ['egg', 50, '1 large egg'],
     ],
-    method: 'Brown the turkey with garlic and ginger. Add the coleslaw mix and soy sauce and cook until just tender. Push it aside, scramble in the egg, and finish with the sesame oil. Serve over the rice.',
+    method: 'Brown the turkey with garlic and ginger. Add the vegetables and soy sauce and cook until hot. Push it aside, scramble in the egg, and finish with the sesame oil. Serve over the rice.',
   },
   {
     id: 'd-beefbroc', slot: 'dinner', name: 'Beef and broccoli stir-fry', mins: 25,
@@ -368,15 +371,16 @@ const RAW_MEALS = [
     method: 'Build the sandwich with mustard. Apple on the side.',
   },
   {
-    id: 's-cottage-banana-oats', slot: 'snack', name: 'Cottage cheese banana bowl with oats', mins: 3,
+    id: 's-cottage-banana-oats', slot: 'snack', name: 'Cottage cheese bowl with berries and oats', mins: 3,
     items: [
       ['cottage_cheese', 226, '1 cup 2% cottage cheese'],
-      ['banana', 118, '1 medium banana, sliced'],
+      ['blueberries', 75, '½ cup blueberries'],
+      ['raspberries', 60, '½ cup raspberries'],
       ['oats', 20, '¼ cup rolled oats'],
       ['chia', 12, '1 tbsp chia seeds'],
       ['honey', 7, '1 tsp honey'],
     ],
-    method: 'Stir the oats and chia into the cottage cheese. Top with the banana and honey.',
+    method: 'Top the cottage cheese with the berries, oats and chia, and drizzle with the honey.',
   },
   {
     id: 's-sandwich', slot: 'snack', name: 'Turkey and cheese sandwich', mins: 5,
@@ -389,24 +393,25 @@ const RAW_MEALS = [
     method: 'Build the sandwich with mustard.',
   },
   {
-    id: 's-loaded-yogurt', slot: 'snack', name: 'Loaded yogurt bowl with banana and oats', mins: 3,
+    id: 's-loaded-yogurt', slot: 'snack', name: 'Loaded yogurt bowl with berries and oats', mins: 2,
     items: [
       ['greek_yogurt', 245, '1 cup nonfat plain Greek yogurt'],
-      ['banana', 118, '1 medium banana, sliced'],
+      ['blueberries', 75, '½ cup blueberries'],
+      ['blackberries', 70, '½ cup blackberries'],
       ['oats', 27, '⅓ cup rolled oats'],
-      ['chia', 6, '1½ tsp chia seeds'],
+      ['chia', 6, '½ tbsp chia seeds'],
     ],
-    method: 'Stir the oats and chia into the yogurt and top with the banana.',
+    method: 'Top the yogurt with the berries, oats and chia.',
   },
   {
-    id: 's-smoothie', slot: 'snack', name: 'Banana oat protein smoothie', mins: 3,
+    id: 's-smoothie', slot: 'snack', name: 'Strawberry Greek yogurt smoothie', mins: 5,
     items: [
-      ['whey', 30, '1 scoop whey protein'],
-      ['banana', 118, '1 medium banana'],
-      ['oats', 20, '¼ cup rolled oats'],
+      ['greek_yogurt', 227, '1 cup nonfat plain Greek yogurt'],
       ['milk_1', 183, '¾ cup 1% milk'],
+      ['strawberries', 150, '1 cup strawberries, fresh or frozen'],
+      ['oats', 20, '¼ cup rolled oats'],
     ],
-    method: 'Blend with a cup of ice. Good within an hour after training.',
+    method: 'Blend everything until smooth.',
   },
   {
     id: 's-cottage-apple-cheese', slot: 'snack', name: 'Cottage cheese, an apple and string cheese', mins: 3,
@@ -427,22 +432,22 @@ const RAW_MEALS = [
     method: 'Layer in a bowl or jar. Toast the oats in a dry pan first if you like them crunchy.',
   },
   {
-    id: 's-shake-egg-toast', slot: 'snack', name: 'Protein shake and egg on toast', mins: 6,
+    id: 's-shake-egg-toast', slot: 'snack', name: 'Egg and turkey on toast', mins: 5,
     items: [
-      ['whey', 30, '1 scoop whey protein, shaken with water'],
-      ['bread_ww', 32, '1 slice whole-wheat toast'],
-      ['egg', 50, '1 large egg, fried in a nonstick pan or boiled'],
+      ['bread_ww', 32, '1 slice whole-wheat bread, toasted'],
+      ['egg', 100, '2 large eggs, fried in a nonstick pan'],
+      ['deli_turkey', 57, '2 oz deli turkey breast'],
     ],
-    method: 'Shake the protein with cold water. Set the egg on the toast.',
+    method: 'Fry the eggs in a nonstick pan with cooking spray. Layer the turkey and eggs on the toast.',
   },
   {
-    id: 's-cottage-berries-banana', slot: 'snack', name: 'Cottage cheese with strawberries and banana', mins: 3,
+    id: 's-cottage-berries-banana', slot: 'snack', name: 'Cottage cheese with strawberries and blueberries', mins: 3,
     items: [
       ['cottage_cheese', 226, '1 cup 2% cottage cheese'],
       ['strawberries', 150, '1 cup strawberries'],
-      ['banana', 100, '1 small banana, sliced'],
+      ['blueberries', 75, '½ cup blueberries'],
     ],
-    method: 'Top the cottage cheese with the fruit.',
+    method: 'Top the cottage cheese with the berries.',
   },
   {
     id: 's-eggs-apple', slot: 'snack', name: 'Hard-boiled eggs, an apple and string cheese', mins: 2,
@@ -454,22 +459,13 @@ const RAW_MEALS = [
     method: 'Boil a batch of eggs on Sunday and keep them in the fridge.',
   },
   {
-    id: 's-shake-apple-cheese', slot: 'snack', name: 'Protein shake, an apple and string cheese', mins: 2,
+    id: 's-shake-apple-cheese', slot: 'snack', name: 'Turkey slices, an apple and string cheese', mins: 1,
     items: [
-      ['whey', 30, '1 scoop whey protein, shaken with water'],
+      ['deli_turkey', 85, '3 oz deli turkey breast'],
       ['apple', 182, '1 medium apple'],
       ['string_cheese', 28, '1 string cheese'],
     ],
-    method: 'Shake the protein with cold water.',
-  },
-  {
-    id: 's-milk-shake-banana', slot: 'snack', name: 'Protein shake made with milk and a banana', mins: 2,
-    items: [
-      ['whey', 30, '1 scoop whey protein'],
-      ['milk_1', 183, '¾ cup 1% milk'],
-      ['banana', 118, '1 medium banana'],
-    ],
-    method: 'Shake the protein with the milk. Good within an hour after training.',
+    method: 'Nothing to it.',
   },
   {
     id: 's-edamame-cheese', slot: 'snack', name: 'Edamame and string cheese', mins: 3,
@@ -487,14 +483,6 @@ const RAW_MEALS = [
       ['apple', 182, '1 medium apple'],
     ],
     method: 'Roll the turkey around the cheese, with mustard if you like.',
-  },
-  {
-    id: 's-shake-banana', slot: 'snack', name: 'Protein shake and a banana', mins: 2,
-    items: [
-      ['whey', 30, '1 scoop whey protein, shaken with water'],
-      ['banana', 118, '1 medium banana'],
-    ],
-    method: 'Good within an hour after training.',
   },
   {
     id: 's-yogurt-oats', slot: 'snack', name: 'Greek yogurt with blueberries and oats', mins: 2,
@@ -552,11 +540,6 @@ const RAW_MEALS = [
       ['strawberries', 100, '⅔ cup strawberries'],
     ],
     method: 'Stir together.',
-  },
-  {
-    id: 's-shake', slot: 'snack', name: 'Protein shake', mins: 1,
-    items: [['whey', 30, '1 scoop whey protein, shaken with water']],
-    method: 'Shake with cold water.',
   },
   {
     id: 's-turkey-cheese', slot: 'snack', name: 'Turkey slices and string cheese', mins: 1,
