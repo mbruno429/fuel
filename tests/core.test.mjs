@@ -147,8 +147,10 @@ test('every meal is well formed and every rotation day points at real meals', ()
   for (const meal of MEALS) {
     assert.ok(!ids.has(meal.id), `duplicate id ${meal.id}`);
     ids.add(meal.id);
-    assert.ok(['breakfast', 'lunch', 'dinner', 'snack'].includes(meal.slot));
-    assert.ok(meal.items.length > 0 && meal.method && meal.name);
+    assert.ok(['breakfast', 'lunch', 'dinner', 'snack', 'shake'].includes(meal.slot));
+    // Only a shake is label numbers with no ingredients.
+    assert.equal(meal.numbersOnly, meal.slot === 'shake', meal.id);
+    assert.ok((meal.items.length > 0) !== meal.numbersOnly && meal.method && meal.name);
     for (const [food, grams, how] of meal.items) {
       assert.ok(FOODS[food], `${meal.id} uses unknown food ${food}`);
       assert.ok(grams > 0 && typeof how === 'string' && how.length > 2);

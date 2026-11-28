@@ -3,7 +3,7 @@
 // browser, in Node (tools/) and in tests.
 
 import { CONFIG } from './config.js';
-import { MEALS, ROTATION, ingredientText, mealById, mealsVersion } from './meals.js';
+import { MAIN_SLOTS, MEALS, ROTATION, SHAKE_SLOT, ingredientText, mealById, mealsForSlot, mealsVersion } from './meals.js';
 
 // ---------------------------------------------------------------- dates
 // Dates are 'YYYY-MM-DD' strings in the user's local calendar. Arithmetic is
@@ -186,7 +186,6 @@ export const SLOT_LABELS = {
   snack: 'Snack',
   dinner: 'Dinner',
 };
-const MAIN_SLOTS = ['breakfast', 'lunch', 'dinner'];
 const SNACK_SLOTS = ['snack', 'morningSnack'];
 
 // ---------------------------------------------------------------- meal times
@@ -243,76 +242,462 @@ export const TWO_SNACK_BUDGET = 460; // above this the leftover is split over tw
  * Choose a snack that fills a calorie budget. Stays within 25 kcal above it,
  * prefers ones close to it, and rotates through the fitting options so the
  * same snack does not come up every day.
+ * exclude: an id, or a list of ids, to leave out.
+ * beside a shake (`withShake`): no snack that is itself a whey shake, and up
+ * to 40 kcal over, so a small gap is still filled.
+ * close: pick for closeness to the budget rather than for variety.
  */
-export function pickSnack(budget, rotation, excludeId = null) {
-  const pool = snacksToPick().filter((s) => s.id !== excludeId);
-  const fits = (low) => pool.filter((s) => s.kcal <= budget + SNACK_OVER && s.kcal >= budget - low);
+export function pickSnack(budget, rotation, exclude = null, { withShake = false, close = false } = {}) {
+  const left = Array.isArray(exclude) ? exclude : [exclude];
+  const over = withShake ? SHAKE_DAY_OVER : SNACK_OVER;
+  const pool = snacksToPick().filter((s) => !left.includes(s.id) && !(withShake && s.items.some(([food]) => food === 'whey')));
+  const pickFrom = (options) => options[((rotation % options.length) + options.length) % options.length];
+  if (close) {
+    // The nearest to the budget, taking turns among those within 20 kcal of the nearest.
+    const near = pool.filter((s) => s.kcal <= budget + over);
+    if (!near.length) {
+      // Nothing is small enough. Take the smallest if that misses by less than leaving the gap would.
+      const smallest = pool.reduce((least, s) => (!least || s.kcal < least.kcal ? s : least), null);
+      return smallest && smallest.kcal - budget < budget ? smallest : null;
+    }
+    const best = Math.min(...near.map((s) => Math.abs(s.kcal - budget)));
+    return pickFrom(near.filter((s) => Math.abs(s.kcal - budget) <= best + 20));
+  }
+  const fits = (low) => pool.filter((s) => s.kcal <= budget + over && s.kcal >= budget - low);
   let options = fits(50);
   if (options.length < 3) options = fits(90);
   if (options.length < 3) options = fits(130);
   if (!options.length) {
-    const under = pool.filter((s) => s.kcal <= budget + SNACK_OVER);
+    const under = pool.filter((s) => s.kcal <= budget + over);
     if (!under.length) return null;
     const best = Math.max(...under.map((s) => s.kcal));
     options = under.filter((s) => s.kcal === best);
   }
-  return options[((rotation % options.length) + options.length) % options.length];
+  return pickFrom(options);
+}
+
+// ---------------------------------------------------------------- shakes and week plans
+// Two things laid over the two-week menu, both set in the app:
+//   shakes: { perDay: 0-3, id }    how many shakes a day, and which one
+//   weeks:  { [monday]: wishes }   what you asked for in one particular week
+// wishes: {
+//   shakes: [7 x (0-3 | null)]     shakes on each day, Monday first; null is the usual number
+//   want:   [{ id, day }]          a meal you want, and the day (0-6) it goes on
+//   skip:   [id]                   meals to leave out that week
+//   out:    [{ day, slot, kcal }]  meals eaten out, with a calorie estimate
+// }
+
+export const MAX_SHAKES = 3;
+export const SHAKE_ORDER = ['snack', 'breakfast', 'lunch']; // what the first, second and third shake of a day replace
+export const OUT_KCAL_MIN = 200;
+export const OUT_KCAL_MAX = 3000;
+const SHAKE_DAY_OVER = 40;
+const WANT_LIMIT = 21;
+const SKIP_LIMIT = 40;
+
+let planContext = { shakes: { perDay: 0, id: null }, weeks: {} };
+let contextVersion = 0;
+let weekMemo = { version: '', weeks: new Map() };
+
+/** The Monday of the week a date is in. */
+export function mondayOf(dateStr) {
+  return addDays(dateStr, -weekdayIndex(dateStr));
+}
+
+const isDayIndex = (d) => Number.isInteger(d) && d >= 0 && d <= 6;
+
+/** A week's wishes with anything malformed left out, or null when nothing is asked for. */
+export function cleanWeek(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const week = { shakes: null, want: [], skip: [], out: [] };
+  if (Array.isArray(raw.shakes) && raw.shakes.length === 7) {
+    const counts = raw.shakes.map((n) => (Number.isInteger(n) && n >= 0 && n <= MAX_SHAKES ? n : null));
+    if (counts.some((n) => n !== null)) week.shakes = counts;
+  }
+  const seen = new Set();
+  for (const want of Array.isArray(raw.want) ? raw.want : []) {
+    if (!want || typeof want.id !== 'string' || !isDayIndex(want.day)) continue;
+    const key = `want:${want.id}:${want.day}`;
+    if (seen.has(key) || week.want.length >= WANT_LIMIT) continue;
+    seen.add(key);
+    week.want.push({ id: want.id, day: want.day });
+  }
+  for (const id of Array.isArray(raw.skip) ? raw.skip : []) {
+    if (typeof id !== 'string' || seen.has(`skip:${id}`) || week.skip.length >= SKIP_LIMIT) continue;
+    seen.add(`skip:${id}`);
+    week.skip.push(id);
+  }
+  for (const out of Array.isArray(raw.out) ? raw.out : []) {
+    if (!out || !isDayIndex(out.day) || !MAIN_SLOTS.includes(out.slot)) continue;
+    const kcal = Math.round(Number(out.kcal));
+    const key = `out:${out.day}:${out.slot}`;
+    if (!(kcal >= OUT_KCAL_MIN && kcal <= OUT_KCAL_MAX) || seen.has(key)) continue;
+    seen.add(key);
+    week.out.push({ day: out.day, slot: out.slot, kcal });
+  }
+  return week.shakes || week.want.length || week.skip.length || week.out.length ? week : null;
+}
+
+/** Use these shakes and week plans from now on. */
+export function setPlanContext({ shakes = null, weeks = null } = {}) {
+  const perDay = shakes && Number.isInteger(shakes.perDay) ? Math.min(MAX_SHAKES, Math.max(0, shakes.perDay)) : 0;
+  const next = {};
+  if (weeks && typeof weeks === 'object') {
+    for (const [monday, raw] of Object.entries(weeks)) {
+      if (!isValidDate(monday) || weekdayIndex(monday) !== 0) continue;
+      const week = cleanWeek(raw);
+      if (week) next[monday] = week;
+    }
+  }
+  planContext = { shakes: { perDay, id: shakes && typeof shakes.id === 'string' ? shakes.id : null }, weeks: next };
+  contextVersion += 1;
+}
+
+/** Changes whenever the meals, the shakes or a week plan change, so other modules know when to look again. */
+export function planVersion() {
+  return `${mealsVersion()}.${contextVersion}`;
+}
+
+/** What was asked for in the week starting on this Monday, or null. */
+export function weekWishes(monday) {
+  return planContext.weeks[monday] || null;
+}
+
+export function isShake(meal) {
+  return Boolean(meal) && meal.slot === SHAKE_SLOT;
+}
+
+/** The shake the plan uses: the chosen one, or else the first in the list. */
+export function theShake() {
+  const chosen = planContext.shakes.id ? mealById(planContext.shakes.id) : null;
+  return isShake(chosen) ? chosen : MEALS.find(isShake) || null;
+}
+
+/** How many shakes a usual day has. */
+export function shakesPerDay() {
+  return theShake() ? planContext.shakes.perDay : 0;
+}
+
+/** A meal eaten out: a calorie estimate and nothing else. Protein is guessed at 15% of the calories. */
+export function outMeal(slot, kcal) {
+  const amount = Math.round(kcal);
+  return Object.freeze({
+    id: `out-${slot}-${amount}`,
+    slot,
+    name: 'Eating out',
+    mins: null,
+    items: Object.freeze([]),
+    method: '',
+    kcal: amount,
+    protein: roundTo((amount * 0.15) / 4, 5),
+    carbs: 0,
+    fat: 0,
+    fiber: 0,
+    numbersOnly: true,
+    out: true,
+    origin: 'week',
+  });
+}
+
+/** A shake and the food that goes with it, as one meal. */
+function withSide(shake, side) {
+  const sum = (key) => shake[key] + side[key];
+  return Object.freeze({
+    id: `${shake.id}+${side.id}`,
+    slot: SHAKE_SLOT,
+    name: `${shake.name} + ${side.name}`,
+    mins: side.mins || null,
+    items: side.items,
+    method: side.method,
+    kcal: sum('kcal'),
+    protein: sum('protein'),
+    carbs: sum('carbs'),
+    fat: sum('fat'),
+    fiber: sum('fiber'),
+    numbersOnly: false,
+    origin: shake.origin,
+    parts: Object.freeze([shake, side]),
+  });
+}
+
+/** The shake in a planned meal: the meal itself, or the shake half of a shake with food. */
+export function shakeIn(meal) {
+  if (!isShake(meal)) return null;
+  return meal.parts ? meal.parts[0] : meal;
+}
+
+function resolveWeek(monday, wishes) {
+  const shake = theShake();
+  const usual = shake ? planContext.shakes.perDay : 0;
+  const days = [];
+  for (let d = 0; d < 7; d += 1) {
+    const date = addDays(monday, d);
+    const menu = ROTATION[rotationIndex(date)];
+    const cells = {};
+    for (const slot of MAIN_SLOTS) cells[slot] = { kind: 'menu', meal: mealById(menu[slot]) };
+    days.push({ date, shakes: 0, snackShake: null, cells });
+  }
+  if (wishes) {
+    for (const { day, slot, kcal } of wishes.out) days[day].cells[slot] = { kind: 'out', meal: outMeal(slot, kcal) };
+    for (const { id, day } of wishes.want) {
+      const meal = mealById(id);
+      if (!meal || !MAIN_SLOTS.includes(meal.slot) || days[day].cells[meal.slot].kind === 'out') continue;
+      days[day].cells[meal.slot] = { kind: 'want', meal };
+    }
+  }
+  days.forEach((day, d) => {
+    const asked = wishes && wishes.shakes && wishes.shakes[d] !== null ? wishes.shakes[d] : usual;
+    const count = shake ? asked : 0;
+    // A meal you asked for, or one eaten out, is never turned into a shake: the shake moves on to the next meal.
+    for (const slot of SHAKE_ORDER) {
+      if (day.shakes >= count) break;
+      if (slot === 'snack') day.snackShake = shake;
+      else if (day.cells[slot].kind === 'menu') day.cells[slot] = { kind: 'shake', meal: shake, instead: day.cells[slot].meal };
+      else continue;
+      day.shakes += 1;
+    }
+  });
+  if (wishes && wishes.skip.length) {
+    const skip = new Set(wishes.skip);
+    const uses = new Map();
+    for (const day of days) {
+      for (const slot of MAIN_SLOTS) {
+        const { kind, meal } = day.cells[slot];
+        if ((kind === 'menu' && !skip.has(meal.id)) || kind === 'want') uses.set(meal.id, (uses.get(meal.id) || 0) + 1);
+      }
+    }
+    for (const day of days) {
+      for (const slot of MAIN_SLOTS) {
+        const cell = day.cells[slot];
+        if (cell.kind !== 'menu' || !skip.has(cell.meal.id)) continue;
+        const options = mealsForSlot(slot).filter((meal) => !skip.has(meal.id));
+        if (!options.length) continue; // every meal of this kind is skipped, so the menu's stays
+        // Take the one used least that week; among equals, start from a different one each day.
+        const start = rotationIndex(day.date) % options.length;
+        let best = null;
+        options.forEach((meal, i) => {
+          const rank = (uses.get(meal.id) || 0) * options.length + ((i - start + options.length) % options.length);
+          if (!best || rank < best.rank) best = { meal, rank };
+        });
+        uses.set(best.meal.id, (uses.get(best.meal.id) || 0) + 1);
+        day.cells[slot] = { kind: 'instead', meal: best.meal, instead: cell.meal };
+      }
+    }
+  }
+  return { monday, planned: Boolean(wishes), days };
+}
+
+/**
+ * One week, Monday to Sunday, with the shakes and that week's wishes laid
+ * over the menu. base = true leaves the week's wishes out.
+ * Returns { monday, planned, days: [{ date, shakes, snackShake, cells }] }.
+ * cells: { breakfast, lunch, dinner }, each { kind, meal, instead? } with kind
+ * 'menu' | 'shake' | 'want' | 'out' | 'instead' (stands in for a skipped meal).
+ */
+export function weekPlan(monday, { base = false } = {}) {
+  const version = planVersion();
+  if (weekMemo.version !== version) weekMemo = { version, weeks: new Map() };
+  const key = `${monday}${base ? ':base' : ''}`;
+  if (!weekMemo.weeks.has(key)) weekMemo.weeks.set(key, resolveWeek(monday, base ? null : planContext.weeks[monday] || null));
+  return weekMemo.weeks.get(key);
+}
+
+/**
+ * The day (0-6) to put a wanted meal on, or null if the week has no room.
+ * It stays where the menu already has it; otherwise it takes the earliest day
+ * from `fromDay` on whose meal is still the menu's, preferring days with
+ * nothing else asked for, and a real meal over a shake.
+ */
+export function placeWant(monday, mealId, fromDay = 0) {
+  const meal = mealById(mealId);
+  if (!meal || !MAIN_SLOTS.includes(meal.slot)) return null;
+  const wishes = planContext.weeks[monday] || { want: [] };
+  const { days } = weekPlan(monday);
+  let best = null;
+  days.forEach((day, d) => {
+    if (d < fromDay) return;
+    const cell = day.cells[meal.slot];
+    if (cell.kind === 'out' || cell.kind === 'want') return;
+    const already = cell.kind !== 'shake' && cell.meal.id === meal.id ? 0 : 1;
+    const asked = wishes.want.filter((want) => want.day === d).length;
+    const rank = already * 1000 + (cell.kind === 'shake' ? 100 : 0) + asked * 10 + d;
+    if (best === null || rank < best.rank) best = { day: d, rank };
+  });
+  return best ? best.day : null;
+}
+
+/** Fill a calorie gap with up to one snack per spot. Returns { [spot]: snack }. */
+function fillSpots(gap, spots, rotation) {
+  const picks = {};
+  const count = Math.min(spots.length, Math.max(1, Math.ceil(gap / TWO_SNACK_BUDGET)));
+  const used = [];
+  let left = gap;
+  for (let i = 0; i < count; i += 1) {
+    const last = i === count - 1;
+    const budget = last ? left : Math.round(left / (count - i));
+    // The last one has to land the day on its target, so it is picked for closeness.
+    const pick = pickSnack(budget, rotation + 3 * i, used, { withShake: true, close: last });
+    if (!pick) break;
+    picks[spots[i]] = pick;
+    used.push(pick.id);
+    left -= pick.kcal;
+  }
+  return picks;
 }
 
 /**
  * The plan for one date.
  * swaps: { [slot]: mealId } and, for the two snack slots, 'none' to skip it.
- * The three meals follow the rotation; snacks fill what the meals leave over.
+ * The three meals follow the menu, with the week's wishes and the shakes laid
+ * over it; snacks fill what the meals leave over. On a day with a shake, the
+ * shakes are lighter than what they replace, so the gap goes to a snack and
+ * then to food alongside a shake.
+ * base = true leaves the week's wishes out (the reminders that repeat use it).
  */
-export function planForDate(dateStr, kcalTarget, swaps = {}, mealTimes = currentTimes) {
+export function planForDate(dateStr, kcalTarget, swaps = {}, mealTimes = currentTimes, { base = false } = {}) {
   const rotation = rotationIndex(dateStr);
-  const base = ROTATION[rotation];
+  const day = weekPlan(mondayOf(dateStr), { base }).days[weekdayIndex(dateStr)];
   const chosen = {};
   const swapped = {};
   for (const slot of MAIN_SLOTS) {
+    const planned = day.cells[slot].meal;
     const override = swaps[slot] ? mealById(swaps[slot]) : null;
-    const valid = Boolean(override) && override.slot === slot;
-    chosen[slot] = valid ? override : mealById(base[slot]);
-    swapped[slot] = valid && override.id !== base[slot];
+    const valid = Boolean(override) && (override.slot === slot || isShake(override));
+    chosen[slot] = valid ? override : planned;
+    swapped[slot] = valid && override.id !== planned.id;
   }
-  const mealsKcal = MAIN_SLOTS.reduce((sum, slot) => sum + chosen[slot].kcal, 0);
-  const snackBudget = kcalTarget - mealsKcal;
+  const snackSwap = (slot, planned) => {
+    if (swaps[slot] === 'none') return { meal: null, swapped: planned !== null };
+    const override = swaps[slot] ? mealById(swaps[slot]) : null;
+    const valid = Boolean(override) && (override.slot === 'snack' || isShake(override));
+    return { meal: valid ? override : planned, swapped: valid && (!planned || override.id !== planned.id) };
+  };
 
+  const shakeDay = Boolean(day.snackShake) || MAIN_SLOTS.some((slot) => isShake(chosen[slot])) || SNACK_SLOTS.some((slot) => isShake(mealById(swaps[slot])));
   const auto = { snack: null, morningSnack: null };
-  if (snackBudget > TWO_SNACK_BUDGET) {
-    auto.snack = pickSnack(Math.round(snackBudget * 0.55), rotation);
-    auto.morningSnack = pickSnack(snackBudget - (auto.snack ? auto.snack.kcal : 0), rotation + 3, auto.snack && auto.snack.id);
-  } else {
-    auto.snack = pickSnack(snackBudget, rotation);
-  }
-  for (const slot of SNACK_SLOTS) {
-    if (swaps[slot] === 'none') {
-      chosen[slot] = null;
-      swapped[slot] = auto[slot] !== null;
-      continue;
+  let snackBudget;
+  if (!shakeDay) {
+    const mealsKcal = MAIN_SLOTS.reduce((sum, slot) => sum + chosen[slot].kcal, 0);
+    snackBudget = kcalTarget - mealsKcal;
+    if (snackBudget > TWO_SNACK_BUDGET) {
+      auto.snack = pickSnack(Math.round(snackBudget * 0.55), rotation);
+      auto.morningSnack = pickSnack(snackBudget - (auto.snack ? auto.snack.kcal : 0), rotation + 3, auto.snack && auto.snack.id);
+    } else {
+      auto.snack = pickSnack(snackBudget, rotation);
     }
-    const override = swaps[slot] ? mealById(swaps[slot]) : null;
-    const valid = Boolean(override) && override.slot === 'snack';
-    chosen[slot] = valid ? override : auto[slot];
-    swapped[slot] = valid && (!auto[slot] || override.id !== auto[slot].id);
+    for (const slot of SNACK_SLOTS) {
+      const { meal, swapped: changed } = snackSwap(slot, auto[slot]);
+      chosen[slot] = meal;
+      swapped[slot] = changed;
+    }
+  } else {
+    // Settle the shakes first, then spread what is left of the day over the
+    // free snack times and, after those, food alongside a shake.
+    const settled = {};
+    for (const slot of SNACK_SLOTS) {
+      const planned = slot === 'snack' ? day.snackShake : null;
+      const pick = snackSwap(slot, planned);
+      if (planned || isShake(pick.meal) || swaps[slot] === 'none' || pick.swapped) settled[slot] = pick;
+    }
+    const fixed = MAIN_SLOTS.reduce((sum, slot) => sum + chosen[slot].kcal, 0)
+      + Object.values(settled).reduce((sum, pick) => sum + (pick.meal ? pick.meal.kcal : 0), 0);
+    snackBudget = kcalTarget - fixed;
+    const spots = SNACK_SLOTS.filter((slot) => !settled[slot]);
+    for (const slot of ['lunch', 'breakfast']) if (isShake(chosen[slot])) spots.push(`with:${slot}`);
+    if (settled.snack && isShake(settled.snack.meal)) spots.push('with:snack');
+    const picks = fillSpots(snackBudget, spots, rotation);
+    for (const slot of SNACK_SLOTS) {
+      if (settled[slot]) {
+        chosen[slot] = settled[slot].meal;
+        swapped[slot] = settled[slot].swapped || swaps[slot] === 'none';
+      } else {
+        auto[slot] = picks[slot] || null;
+        chosen[slot] = auto[slot];
+        swapped[slot] = false;
+      }
+    }
+    for (const slot of ['lunch', 'breakfast', 'snack']) {
+      if (picks[`with:${slot}`]) chosen[slot] = withSide(chosen[slot], picks[`with:${slot}`]);
+    }
   }
 
   // The morning snack only appears on days that have one (or had one skipped).
   const slots = orderedSlots(mealTimes)
-    .filter((slot) => slot !== 'morningSnack' || chosen.morningSnack || auto.morningSnack)
+    .filter((slot) => slot !== 'morningSnack' || chosen.morningSnack || auto.morningSnack || swaps.morningSnack === 'none')
     .map((slot) => ({
       slot,
       label: SLOT_LABELS[slot],
       time: mealTimes[slot],
       meal: chosen[slot],
       swapped: swapped[slot],
+      kind: day.cells[slot] ? day.cells[slot].kind : slot === 'snack' && day.snackShake ? 'shake' : 'snack',
     }));
   const totals = { kcal: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 };
   for (const { meal } of slots) {
     if (!meal) continue;
     for (const key of Object.keys(totals)) totals[key] += meal[key];
   }
-  return { date: dateStr, rotation, slots, snackBudget, ...totals };
+  return { date: dateStr, rotation, slots, snackBudget, shakes: day.shakes, ...totals };
+}
+
+// ---------------------------------------------------------------- evening out a week
+// A week is judged as a whole. A dinner out that runs over, or days already
+// eaten over, come off the days still ahead, a little each, never below the
+// floor. Eating under never raises a later day.
+
+export const MAX_SHIFT = 250; // the most a day is lowered by
+const OVER_MIN = 50; // a day counts as running over from this many kcal past its target
+
+/**
+ * The calorie budget of each day of a week.
+ *   kcalFor(date): the usual target that day
+ *   today:  days before it are behind us; null plans the whole week ahead
+ *   eaten:  { [date]: kcal logged } for the days behind us
+ * Returns { monday, days: [{ date, target, budget, delta, fixed, over, past }],
+ *           pastNet, logged, plannedOver, cut, uncovered }.
+ */
+export function weekBudgets(monday, kcalFor, { today = null, eaten = {}, swaps = {}, base = false } = {}) {
+  const days = [];
+  for (let d = 0; d < 7; d += 1) {
+    const date = addDays(monday, d);
+    const target = kcalFor(date);
+    // Planned with nothing to spare, a day comes to its meals, shakes and meals out alone.
+    const fixed = planForDate(date, 0, swaps[date] || {}, currentTimes, { base }).kcal;
+    // A few calories past the target is the ordinary give of a day, not a day that runs over.
+    const over = fixed - target >= OVER_MIN ? fixed - target : 0;
+    days.push({ date, target, fixed, past: today !== null && date < today, over, delta: 0, budget: target });
+  }
+  let pastNet = 0;
+  let logged = 0;
+  for (const day of days) {
+    if (!day.past || eaten[day.date] === undefined) continue;
+    pastNet += eaten[day.date] - day.target;
+    logged += 1;
+  }
+  const ahead = days.filter((day) => !day.past);
+  const plannedOver = ahead.reduce((sum, day) => sum + day.over, 0);
+  const cut = Math.max(0, Math.round(plannedOver + pastNet));
+  // A day that runs over has no room to give: its meals alone are past its target.
+  let open = ahead
+    .map((day) => ({ day, room: Math.floor(Math.min(MAX_SHIFT, Math.max(0, day.target - Math.max(day.fixed, KCAL_FLOOR))) / 10) * 10 }))
+    .filter((entry) => entry.room > 0);
+  let left = Math.floor(cut / 10) * 10;
+  while (left > 0 && open.length) {
+    const share = Math.max(10, Math.floor(left / open.length / 10) * 10);
+    for (const entry of open) {
+      const take = Math.min(share, entry.room, left);
+      entry.day.delta -= take;
+      entry.room -= take;
+      left -= take;
+      if (left <= 0) break;
+    }
+    open = open.filter((entry) => entry.room > 0);
+  }
+  for (const day of days) {
+    if (day.over > 0) day.budget = day.fixed;
+    else day.budget = day.target + day.delta;
+  }
+  return { monday, days, pastNet: Math.round(pastNet), logged, plannedOver, cut, uncovered: left };
 }
 
 /** Sum the calories and protein of a list of log entries. */
@@ -454,9 +839,62 @@ function icsUtcStamp(date) {
   return date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 }
 
+function reminderText(meal) {
+  const lines = [`About ${formatNumber(meal.kcal)} kcal and ${meal.protein} g protein.`];
+  if (meal.out) {
+    lines.push('', 'A meal out, so the calories are an estimate.');
+  } else {
+    const items = [...(meal.parts ? [`- ${meal.parts[0].name}`] : []), ...meal.items.map((item) => `- ${ingredientText(item)}`)];
+    if (items.length) lines.push('', ...items);
+    if (meal.method) lines.push('', meal.method);
+  }
+  lines.push('', `Log it in ${CONFIG.appName} after you eat.`);
+  return lines.join('\n');
+}
+
+/** The lines of one reminder. With `repeatUntil` it repeats every two weeks until that date. */
+function eventLines({ uid, date, slot, dtstamp, repeatUntil = null }) {
+  const summary = `${slot.label}: ${slot.meal.name}`;
+  return [
+    'BEGIN:VEVENT',
+    `UID:${uid}@fuel-meal-plan`,
+    `DTSTAMP:${dtstamp}`,
+    `DTSTART:${icsDate(date)}T${slot.time.replace(':', '')}00`,
+    'DURATION:PT15M',
+    ...(repeatUntil ? [`RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=${icsDate(repeatUntil)}T235959`] : []),
+    `SUMMARY:${icsEscape(summary)}`,
+    `DESCRIPTION:${icsEscape(reminderText(slot.meal))}`,
+    'TRANSP:TRANSPARENT',
+    'BEGIN:VALARM',
+    'ACTION:DISPLAY',
+    `DESCRIPTION:${icsEscape(summary)}`,
+    'TRIGGER:PT0S',
+    'END:VALARM',
+    'END:VEVENT',
+  ];
+}
+
 /**
- * Build a calendar file with one repeating event per meal per rotation day,
- * each with an alert at the meal time.
+ * The reminders of a week that has wishes: one for each meal of each day,
+ * none of them repeating. Returns [{ date, lines }], Monday first.
+ */
+function weekEvents(monday, kcalTarget, mealTimes, dtstamp) {
+  const out = [];
+  for (const day of weekBudgets(monday, () => kcalTarget).days) {
+    const lines = [];
+    for (const slot of planForDate(day.date, day.budget, {}, mealTimes).slots) {
+      if (slot.meal) lines.push(...eventLines({ uid: `fuel-${icsDate(day.date)}-${slot.slot}`, date: day.date, slot, dtstamp }));
+    }
+    out.push({ date: day.date, lines });
+  }
+  return out;
+}
+
+/**
+ * Build a calendar file of meal reminders, each with an alert at the meal time.
+ * The two-week menu repeats, so it is one repeating event per meal per menu
+ * day. A week with wishes of its own (this week or next) gets single events
+ * for its days instead, and the repeating ones start after it.
  * Times are "floating" (no time zone), so 12:00 means noon wherever you are.
  */
 // The file is public on the site, so it names meals and times but never the
@@ -467,6 +905,7 @@ export function buildRemindersICS({
   kcalTarget = CONFIG.reminders.planKcal,
   mealTimes = currentTimes,
   stamp = new Date(),
+  weeks = true,
 } = {}) {
   const lines = [
     'BEGIN:VCALENDAR',
@@ -481,40 +920,29 @@ export function buildRemindersICS({
   const startRotation = rotationIndex(fromDate);
   let events = 0;
 
+  const single = new Set(); // the dates covered by single events
+  if (weeks) {
+    const first = mondayOf(fromDate);
+    for (const monday of [first, addDays(first, 7)]) {
+      if (!planContext.weeks[monday]) continue;
+      for (const day of weekEvents(monday, kcalTarget, mealTimes, dtstamp)) {
+        if (day.date < fromDate || day.date > untilDate) continue;
+        single.add(day.date);
+        lines.push(...day.lines);
+        events += day.lines.filter((line) => line === 'BEGIN:VEVENT').length;
+      }
+    }
+  }
+
   for (let i = 0; i < ROTATION.length; i += 1) {
     const offset = (((i - startRotation) % ROTATION.length) + ROTATION.length) % ROTATION.length;
-    const date = addDays(fromDate, offset);
+    let date = addDays(fromDate, offset);
+    if (single.has(date)) date = addDays(date, ROTATION.length);
     if (date > untilDate) continue;
-    const plan = planForDate(date, kcalTarget, {}, mealTimes);
-    for (const { slot, label, time, meal } of plan.slots) {
-      if (!meal) continue;
-      const summary = `${label}: ${meal.name}`;
-      const description = [
-        `About ${formatNumber(meal.kcal)} kcal and ${meal.protein} g protein.`,
-        '',
-        ...meal.items.map((item) => `- ${ingredientText(item)}`),
-        '',
-        meal.method,
-        '',
-        `Log it in ${CONFIG.appName} after you eat.`,
-      ].join('\n');
-      lines.push(
-        'BEGIN:VEVENT',
-        `UID:fuel-${String(i).padStart(2, '0')}-${slot}@fuel-meal-plan`,
-        `DTSTAMP:${dtstamp}`,
-        `DTSTART:${icsDate(date)}T${time.replace(':', '')}00`,
-        'DURATION:PT15M',
-        `RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=${icsDate(untilDate)}T235959`,
-        `SUMMARY:${icsEscape(summary)}`,
-        `DESCRIPTION:${icsEscape(description)}`,
-        'TRANSP:TRANSPARENT',
-        'BEGIN:VALARM',
-        'ACTION:DISPLAY',
-        `DESCRIPTION:${icsEscape(summary)}`,
-        'TRIGGER:PT0S',
-        'END:VALARM',
-        'END:VEVENT',
-      );
+    const plan = planForDate(date, kcalTarget, {}, mealTimes, { base: true });
+    for (const slot of plan.slots) {
+      if (!slot.meal) continue;
+      lines.push(...eventLines({ uid: `fuel-${String(i).padStart(2, '0')}-${slot.slot}`, date, slot, dtstamp, repeatUntil: untilDate }));
       events += 1;
     }
   }
@@ -547,6 +975,23 @@ export function remindersSignature({ kcalTarget, mealTimes = currentTimes, until
     kcalTarget,
     mealTimes,
     stamp: new Date(0),
+    weeks: false,
   });
   return `${fingerprint(body)}-${untilDate}`;
+}
+
+/**
+ * The same for the two weeks that can have wishes of their own, this one and
+ * the next: { [monday]: fingerprint }, with '0' for a week that has none.
+ * A week keeps its fingerprint as its days go by.
+ */
+export function weekSignatures({ kcalTarget, mealTimes = currentTimes, today }) {
+  const first = mondayOf(today);
+  const out = {};
+  for (const monday of [first, addDays(first, 7)]) {
+    out[monday] = planContext.weeks[monday]
+      ? fingerprint(weekEvents(monday, kcalTarget, mealTimes, icsUtcStamp(new Date(0))).flatMap((day) => day.lines).join('\n'))
+      : '0';
+  }
+  return out;
 }

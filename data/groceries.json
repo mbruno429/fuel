@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-25",
+  "updated": "2026-11-28",
   "about": "The price list the grocery screen pulls. One entry per thing you buy. 'foods' maps ingredients in js/foods.js to this item: the number is how many grams to buy for each gram a recipe uses (raw for cooked meat, dry for cooked rice, whole can for drained beans, with the peel for bananas). 'typical' is a typical price, not any store's price; a price you record in the app replaces it at that store. 'src' says where a typical price comes from (see 'sources') and 'note' adds a line about it. Prices are in dollars. Units: oz, lb, g, kg, fl oz, ml, L, gal, count, or 'per lb' for food sold by weight. 'gPerMl' lets sizes in fl oz work; 'each' is the grams in one piece, so sizes in 'count' work. A store's 'brand' is the name of its main store brand: a price recorded under that name counts as the store's own product, and the app mentions it as a pointer, never as a promise that every item comes in it. 'fresh' marks food sold loose or unbranded. 'check' marks packaged foods that more often carry nut warnings. 'keeps' marks food that stays in stock until the meals use it up; pantry and frozen items keep unless told otherwise. After editing, run: node tools/check-plan.mjs",
   "sources": {
     "bls-west": "U.S. Bureau of Labor Statistics average price, West region, October 2026, scaled to the size shown",
@@ -29,6 +29,12 @@
       "typical": [{ "size": 16, "unit": "oz", "form": "container", "price": 3.74, "src": "bls-us" }] },
     { "id": "blueberries", "name": "Blueberries", "aisle": "Produce", "fresh": true, "foods": { "blueberries": 1 },
       "typical": [{ "size": 11, "unit": "oz", "form": "container", "price": 4.28, "src": "est" }] },
+    { "id": "grapes", "name": "Grapes", "aisle": "Produce", "fresh": true, "foods": { "grapes": 1.04 }, "as": "weighed with the stems",
+      "typical": [{ "unit": "per lb", "price": 2.49, "src": "est" }] },
+    { "id": "raspberries", "name": "Raspberries", "aisle": "Produce", "fresh": true, "foods": { "raspberries": 1 },
+      "typical": [{ "size": 6, "unit": "oz", "form": "container", "price": 3.98, "src": "est" }] },
+    { "id": "blackberries", "name": "Blackberries", "aisle": "Produce", "fresh": true, "foods": { "blackberries": 1 },
+      "typical": [{ "size": 6, "unit": "oz", "form": "container", "price": 2.98, "src": "est" }] },
     { "id": "avocados", "name": "Avocados", "aisle": "Produce", "fresh": true, "foods": { "avocado": 1 }, "each": 140, "piece": ["avocado", "avocados"],
       "typical": [{ "size": 1, "unit": "count", "label": "each", "price": 1.25, "src": "est" }] },
     { "id": "bell-peppers", "name": "Bell peppers", "aisle": "Produce", "fresh": true, "foods": { "bell_pepper": 1 }, "each": 150, "piece": ["pepper", "peppers"],
@@ -89,6 +95,8 @@
       "typical": [{ "size": 8, "unit": "oz", "form": "bag", "price": 2.98, "src": "est" }] },
     { "id": "string-cheese", "name": "String cheese", "aisle": "Dairy and eggs", "keeps": true, "foods": { "string_cheese": 1 }, "each": 28, "piece": ["stick", "sticks"],
       "typical": [{ "size": 12, "unit": "count", "label": "pack of 12", "price": 3.98, "src": "est" }] },
+    { "id": "cheese-cubes", "name": "Cheddar cheese cubes", "aisle": "Dairy and eggs", "foods": { "cheddar_cubes": 1 },
+      "typical": [{ "size": 8, "unit": "oz", "form": "bag", "price": 3.48, "src": "est" }] },
     { "id": "mozzarella", "name": "Shredded mozzarella, part-skim", "aisle": "Dairy and eggs", "foods": { "mozzarella": 1 },
       "typical": [{ "size": 8, "unit": "oz", "form": "bag", "price": 2.98, "src": "est" }] },
     { "id": "feta", "name": "Crumbled feta", "aisle": "Dairy and eggs", "foods": { "feta": 1 },
@@ -164,6 +172,8 @@
     { "id": "corn", "name": "Corn kernels", "aisle": "Frozen", "foods": { "corn": 1 },
       "typical": [{ "size": 12, "unit": "oz", "form": "bag", "price": 1.48, "src": "est" }] },
     { "id": "edamame", "name": "Shelled edamame", "aisle": "Frozen", "foods": { "edamame": 1 },
-      "typical": [{ "size": 12, "unit": "oz", "form": "bag", "price": 2.98, "src": "est" }] }
+      "typical": [{ "size": 12, "unit": "oz", "form": "bag", "price": 2.98, "src": "est" }] },
+    { "id": "dragon-fruit", "name": "Dragon fruit chunks", "aisle": "Frozen", "foods": { "dragonfruit": 1 },
+      "typical": [{ "size": 12, "unit": "oz", "form": "bag", "price": 4.49, "src": "est" }] }
   ]
 }

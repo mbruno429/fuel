@@ -5,10 +5,10 @@ A meal plan, meal reminders and a meal log in one small web app. It is a static 
 What is in it:
 
 - **Today** shows your calories and protein left, the day's meals at their times, and a box to tick when you eat each one. Anything off-plan goes in with "Log something else".
-- **Plan** lists the next two weeks. Tap a meal for its recipe and nutrition, or to swap it for another. **Grocery list**, at the top of Plan, turns those meals into a shopping list with a budget.
+- **Plan** lists the next two weeks. Tap a meal for its recipe and nutrition, or to swap it for another. **Plan your week**, at the top, is where you say what you want this week or next. **Grocery list** turns the meals into a shopping list with a budget.
 - **Log** keeps every day since you started.
 - **Progress** tracks your weight against the plan and, after two weeks of weigh-ins, tells you whether to change your calorie target.
-- **Settings** is where you change everything: calories and protein, meal times, the meals themselves, the two-week menu, the meal reminders, grocery prices and stores, and backups. None of it needs a code edit.
+- **Settings** is where you change everything: calories and protein, meal times, shakes, the meals themselves, the two-week menu, the meal reminders, grocery prices and stores, and backups. None of it needs a code edit.
 
 ## Put it on GitHub Pages
 
@@ -41,7 +41,7 @@ On first launch it asks for your weight, goal weight, goal date and BMR, plus yo
 
 A site on GitHub Pages has no server to push notifications from, and an iPhone will not let a web app schedule its own. So the reminders come from your Calendar: `meal-reminders.ics` on your site holds one repeating event per meal with an alert at the meal time. Each alert names the meal and shows on your iPhone and Apple Watch; the event's notes hold the ingredients and method.
 
-The file has to live on the site, so when you change meal times, calories, meals or the menu, Fuel rewrites it in your repository for you. Set that up once:
+The file has to live on the site, so when you change meal times, calories, meals, shakes, the menu or a week's plan, Fuel rewrites it in your repository for you. Set that up once:
 
 1. In Fuel, open **Settings > Meal reminders** and tap **Connect to GitHub**.
 2. Follow the link to GitHub's form for a new key. It arrives filled in with a name, 90 days and access to files. Under **Repository access**, choose **Only select repositories** and pick this repository. Tap **Generate token**, copy the key and paste it into Fuel.
@@ -60,7 +60,7 @@ About the key:
 
 Without a key, the subscription still works but keeps whatever the file in the repository says. If you added the reminders by hand with the first version of Fuel, delete that Meals calendar so they do not show up twice.
 
-The reminders follow the two-week menu. They do not know about a meal you swap for a single day, so treat the app as the final word.
+The reminders follow the two-week menu, your shakes, and what you asked for under **Plan your week**: a week with wishes of its own gets single events for its days, and the repeating ones pick up after it. They do not know about a meal you swap for a single day, or a snack made smaller to even out a week, so treat the app as the final word.
 
 ### Building the file by hand
 
@@ -105,6 +105,29 @@ If you add an ingredient to `js/foods.js`, add it to an item's `foods` in the pr
 - It does not read packaging. "Check the label" marks kinds of packaged food that more often carry nut warnings, and a name you type that mentions a nut is flagged, but neither is a safety check.
 - It does not know what you ate off-plan or what someone else took from the fridge. If the app thinks you have something you do not, tap it and choose **I have none left**.
 
+## Shakes
+
+**Settings > Shakes** sets how many protein or meal replacement shakes a usual day has, from none to three, and which shake it is. The plan counts them in:
+
+- The first shake takes the place of the snack, the second of breakfast, the third of lunch. Dinner is always a meal.
+- A shake is lighter than what it replaces, so the plan adds a mid-morning snack, and on bigger days some food to go with a shake, until the day is back at your target. It does not plan a day under your target to make room for shakes.
+- Two shakes are built in, with typical numbers. Set them from your own shake's label with **Set its label numbers**, or add a shake of your own.
+- Any single meal can be swapped for a shake, or a shake for a meal, from the Plan tab.
+- Shakes are not priced on the grocery list. The list says how many the days ahead call for.
+
+Read the label of every shake for nuts. Some contain almond or other tree nuts, and the app cannot check a product.
+
+## Plan your week
+
+At the top of the **Plan** tab, **This week** and **Next week** open a page where you say what you want, and the week is worked out again around it. There is no AI in it: the same wishes always give the same week.
+
+- **Shakes a day** for that week, or a different number on one day.
+- **Meals you want.** Pick a meal and it goes on a day: where the menu already has it, or else the first free day. You can move it. A breakfast or lunch you ask for is served as a meal, so that day's shake moves to the next meal.
+- **Eating out.** A day, a meal and a size (or the calories if you know them). The rest of that day is planned around the estimate.
+- **Leave out this week.** A meal you do not want. Another of the same kind, the one used least that week, takes its place.
+
+**Staying on track.** A week is judged as a whole. When a meal out makes a day run over, or the days you have logged ran over, the calories come off the days still ahead, shared evenly. A day is never lowered by more than 250 kcal or to under 1,500, and the cut comes off the snack, not off a meal. Days eaten under are counted against later overs in the same week but never raise a later day. The page lists what was changed and why, and each day's own page shows its adjusted target. The long-run check is still the weigh-in pace on the Progress tab.
+
 ## Changing the plan
 
 All of this is changed in the app, under **Settings**:
@@ -112,6 +135,7 @@ All of this is changed in the app, under **Settings**:
 - **Your plan**: daily calories and protein, starting and goal weight, goal date, BMR and Move calories. **Work out calories from these numbers** recalculates the target.
 - **Meal times**: when each meal is. Today, the plan and the reminders follow them.
 - **Meals**: change the amounts in any meal (the numbers update as you type), its name or its method; add meals of your own, from ingredients or from totals off a menu or label; keep a snack out of the automatic picks. Any built-in meal can be put back.
+- **Shakes**: see above.
 - **Two-week menu**: which breakfast, lunch and dinner fall on each day. **Swap** on the Plan tab can also change every other week instead of a single day.
 - **Grocery prices** and **Stores**: see the grocery list section above.
 
@@ -129,7 +153,7 @@ node tools/check-plan.mjs 1600   # the same at another calorie target
 node --test                      # the logic tests
 ```
 
-**Allergens.** The plan contains no peanuts or tree nuts, and both the check script and the tests fail if a nut appears in a food, an ingredient line, a meal name, a method or the grocery price list. The list of words that count as a nut is in `js/allergens.js`. In the app, a meal you name or describe with one of those words gets a warning, and saving it takes a second tap. The hummus and the sesame oil contain sesame, and a few recipes use chia seeds. Packaged foods can carry nut warnings whatever the recipe says, so read the labels on protein powder, oats, bread, tortillas, hummus, seasoning mixes and sauces.
+**Allergens.** The plan contains no peanuts or tree nuts, and both the check script and the tests fail if a nut appears in a food, an ingredient line, a meal name, a method or the grocery price list. The list of words that count as a nut is in `js/allergens.js`. In the app, a meal you name or describe with one of those words gets a warning, and saving it takes a second tap. The hummus and the sesame oil contain sesame, and a few recipes use chia seeds. Packaged foods can carry nut warnings whatever the recipe says, so read the labels on shakes, protein powder, oats, bread, tortillas, hummus, seasoning mixes and sauces.
 
 ## How the numbers are worked out
 
@@ -151,7 +175,7 @@ Your settings, log, weigh-ins, meal changes and grocery choices are saved in the
 index.html              the page
 css/app.css             styles
 js/app.js               screens and taps
-js/core.js              dates, targets, meal times, the daily plan, pace check, calendar file
+js/core.js              dates, targets, meal times, the daily plan, shakes, week plans, pace check, calendar file
 js/grocery.js           the grocery list: needs, stock, products, budget
 js/publish.js           writing the reminders file to GitHub
 js/allergens.js         the words the nut checks look for

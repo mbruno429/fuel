@@ -575,10 +575,68 @@ const RAW_MEALS = [
     method: 'Salt and pepper the cucumber and scoop up the cottage cheese with it.',
   },
   {
+    id: 's-cottage-dragonfruit', slot: 'snack', name: 'Cottage cheese with dragon fruit and blueberries', mins: 3,
+    items: [
+      ['cottage_cheese', 226, '1 cup 2% cottage cheese'],
+      ['dragonfruit', 140, '1 cup dragon fruit cubes, fresh or thawed'],
+      ['blueberries', 75, '½ cup blueberries'],
+    ],
+    method: 'Top the cottage cheese with the fruit.',
+  },
+  {
+    id: 's-berries-cheese', slot: 'snack', name: 'Mixed berries and cheese cubes', mins: 2,
+    items: [
+      ['blueberries', 75, '½ cup blueberries'],
+      ['raspberries', 60, '½ cup raspberries'],
+      ['blackberries', 70, '½ cup blackberries'],
+      ['cheddar_cubes', 42, '1½ oz cheddar cheese cubes, about 9'],
+    ],
+    method: 'Rinse the berries. Count out the cheese rather than eating from the bag.',
+  },
+  {
+    id: 's-dragonfruit-yogurt', slot: 'snack', name: 'Greek yogurt with dragon fruit', mins: 2,
+    items: [
+      ['greek_yogurt', 227, '1 cup nonfat plain Greek yogurt'],
+      ['dragonfruit', 140, '1 cup dragon fruit cubes, fresh or thawed'],
+    ],
+    method: 'Top the yogurt with the dragon fruit.',
+  },
+  {
+    id: 's-grapes-cheese', slot: 'snack', name: 'Grapes and cheese cubes', mins: 1,
+    items: [
+      ['grapes', 150, '1 cup grapes'],
+      ['cheddar_cubes', 28, '1 oz cheddar cheese cubes, about 6'],
+    ],
+    method: 'Portion both into a bowl: grapes and cheese are easy to overeat from the bag.',
+  },
+  {
+    id: 's-yogurt-berries', slot: 'snack', name: 'Greek yogurt with raspberries and blackberries', mins: 2,
+    items: [
+      ['greek_yogurt', 227, '1 cup nonfat plain Greek yogurt'],
+      ['raspberries', 60, '½ cup raspberries'],
+      ['blackberries', 70, '½ cup blackberries'],
+    ],
+    method: 'Top the yogurt with the berries.',
+  },
+  {
     // Only offered as a swap: too little protein for the app to pick on its own.
     id: 's-apple', slot: 'snack', name: 'An apple', mins: 1, manualOnly: true,
     items: [['apple', 182, '1 medium apple']],
     method: 'Nothing to it.',
+  },
+
+  // Shakes. Bought ready to drink or as a powder, so they have label numbers
+  // instead of ingredients. These are typical figures: set your own shake's
+  // under Settings > Shakes. They only enter the plan when shakes are turned on.
+  {
+    id: 'k-protein', slot: 'shake', name: 'Protein shake', mins: 1, items: [],
+    facts: { kcal: 160, protein: 30, carbs: 5, fat: 3, fiber: 1 },
+    method: 'Ready to drink, or mixed the way its label says.',
+  },
+  {
+    id: 'k-meal', slot: 'shake', name: 'Meal replacement shake', mins: 1, items: [],
+    facts: { kcal: 170, protein: 15, carbs: 20, fat: 4, fiber: 4 },
+    method: 'Ready to drink, or mixed the way its label says.',
   },
 ];
 
@@ -636,8 +694,10 @@ export function ingredientText([food, grams, how]) {
 
 // ---------------------------------------------------------------- the built-in meals
 
-export const SLOTS = ['breakfast', 'lunch', 'dinner', 'snack'];
+export const SLOTS = ['breakfast', 'lunch', 'dinner', 'snack', 'shake'];
 export const MAIN_SLOTS = ['breakfast', 'lunch', 'dinner'];
+export const SHAKE_SLOT = 'shake';
+const FACT_KEYS = ['kcal', 'protein', 'carbs', 'fat', 'fiber'];
 export const MAX_ITEMS = 30;
 export const MAX_GRAMS = 2000;
 export const NAME_MAX = 80;
@@ -647,11 +707,13 @@ function freezeMeal(meal) {
   return Object.freeze({ ...meal, items: Object.freeze(meal.items.map((item) => Object.freeze([...item]))) });
 }
 
-export const BASE_MEALS = Object.freeze(RAW_MEALS.map((meal) => {
+export const BASE_MEALS = Object.freeze(RAW_MEALS.map(({ facts, ...meal }) => {
   for (const [food] of meal.items) {
     if (!FOODS[food]) throw new Error(`Unknown food "${food}" in js/meals.js`);
   }
-  return freezeMeal({ ...meal, origin: 'built-in', numbersOnly: false, ...nutritionFor(meal.items) });
+  if (!meal.items.length && !facts) throw new Error(`Meal "${meal.id}" in js/meals.js has neither ingredients nor numbers`);
+  const numbers = meal.items.length ? nutritionFor(meal.items) : Object.fromEntries(FACT_KEYS.map((key) => [key, facts[key] || 0]));
+  return freezeMeal({ ...meal, origin: 'built-in', numbersOnly: !meal.items.length, ...numbers });
 }));
 
 const BASE_BY_ID = new Map(BASE_MEALS.map((meal) => [meal.id, meal]));
@@ -704,7 +766,7 @@ export function cleanFacts(facts) {
 
 /**
  * Lay the changes made in the app over the built-in meals and menu.
- *   edits: { [built-in id]: { name, items, method } }   a changed built-in meal
+ *   edits: { [built-in id]: { name, items, method } }   a changed built-in meal ({ name, facts, method } for a shake)
  *   added: [{ id, slot, name, items, facts, method }]   meals of your own; facts when there are no items
  *   auto:  { [snack id]: true | false }                 whether the plan may pick a snack by itself
  *   menu:  { [0-13]: { breakfast, lunch, dinner } }     the two-week menu, cell by cell
@@ -716,7 +778,18 @@ export function applyMealChanges({ edits = {}, added = [], auto = {}, menu = {} 
   for (const base of BASE_MEALS) {
     let meal = base;
     const edit = edits && typeof edits === 'object' ? edits[base.id] : null;
-    if (edit && typeof edit === 'object') {
+    if (edit && typeof edit === 'object' && base.numbersOnly) {
+      // A built-in meal that is label numbers only, such as a shake.
+      const facts = cleanFacts(edit.facts);
+      if (edit.facts !== undefined && !facts) problems.push(`Changes to "${base.id}" have numbers that make no sense, so the built-in numbers stay.`);
+      meal = {
+        ...base,
+        name: text(edit.name, NAME_MAX) || base.name,
+        method: typeof edit.method === 'string' ? text(edit.method, METHOD_MAX) : base.method,
+        ...(facts || {}),
+        origin: 'changed',
+      };
+    } else if (edit && typeof edit === 'object') {
       const items = edit.items === undefined ? base.items : cleanItems(edit.items);
       if (!items.length) problems.push(`Changes to "${base.id}" have no ingredients, so the built-in ingredients stay.`);
       const useItems = items.length ? items : base.items;

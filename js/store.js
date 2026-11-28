@@ -7,7 +7,8 @@
 
 import { CONFIG } from './config.js';
 import { FOODS } from './foods.js';
-import { BASE_MEALS, MAIN_SLOTS, METHOD_MAX, NAME_MAX, SLOTS, cleanFacts, cleanItems } from './meals.js';
+import { MAX_SHAKES, cleanWeek } from './core.js';
+import { BASE_MEALS, MAIN_SLOTS, METHOD_MAX, NAME_MAX, SHAKE_SLOT, SLOTS, cleanFacts, cleanItems } from './meals.js';
 
 const KEY = 'fuel:v1';
 const GITHUB_KEY = 'fuel:github';
@@ -18,6 +19,7 @@ const LOT_LIMIT = 600;
 const STORE_LIMIT = 20;
 
 const ADDED_LIMIT = 100;
+const WEEK_LIMIT = 12; // week plans kept, newest first
 const SLOT_KEYS = ['breakfast', 'morningSnack', 'lunch', 'snack', 'dinner'];
 
 /** Grocery choices: where you shop, your budget, brands, prices you paid and what you bought. */
@@ -25,9 +27,15 @@ function emptyGrocery() {
   return { store: null, days: 7, budget: null, servings: 1, prefs: {}, offers: [], lots: [], stores: [], typical: {}, hidden: [] };
 }
 
-/** Changes to the plan made in the app: meal times, meals and the two-week menu. */
+/** Changes to the plan made in the app: meal times, meals, the two-week menu, shakes and week plans. */
 function emptyCustom() {
-  return { times: { ...CONFIG.mealTimes }, meals: { edits: {}, added: [], auto: {} }, menu: {} };
+  return {
+    times: { ...CONFIG.mealTimes },
+    meals: { edits: {}, added: [], auto: {} },
+    menu: {},
+    shakes: { perDay: 0, id: null },
+    weeks: {},
+  };
 }
 
 function emptyState() {
@@ -53,6 +61,8 @@ const cleanLines = (value, max) => (typeof value === 'string' ? value.trim().rep
 const isDate = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
 const isTime = (value) => typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
 const BASE_IDS = new Set(BASE_MEALS.map((meal) => meal.id));
+const BASE_SHAKE_IDS = new Set(BASE_MEALS.filter((meal) => meal.slot === SHAKE_SLOT).map((meal) => meal.id));
+const isMonday = (value) => isDate(value) && new Date(`${value}T00:00:00Z`).getUTCDay() === 1;
 
 /** A changed built-in meal: only the parts that were changed are kept. */
 function normalizeEdit(raw) {
@@ -63,6 +73,10 @@ function normalizeEdit(raw) {
   if (raw.items !== undefined) {
     const items = cleanItems(raw.items);
     if (items.length) edit.items = items;
+  }
+  if (raw.facts !== undefined && raw.facts !== null) {
+    const facts = cleanFacts(raw.facts);
+    if (facts) edit.facts = facts;
   }
   if (typeof raw.method === 'string') edit.method = cleanLines(raw.method, METHOD_MAX);
   return Object.keys(edit).length ? edit : null;
@@ -118,6 +132,24 @@ function normalizeCustom(raw) {
       if (Object.keys(clean).length) custom.menu[i] = clean;
     }
   }
+  const known = (id) => BASE_IDS.has(id) || seen.has(id);
+  if (isPlainObject(raw.shakes)) {
+    const perDay = Number(raw.shakes.perDay);
+    if (Number.isInteger(perDay) && perDay >= 0 && perDay <= MAX_SHAKES) custom.shakes.perDay = perDay;
+    const id = raw.shakes.id;
+    const isShake = BASE_SHAKE_IDS.has(id) || custom.meals.added.some((meal) => meal.id === id && meal.slot === SHAKE_SLOT);
+    if (typeof id === 'string' && isShake) custom.shakes.id = id;
+  }
+  if (isPlainObject(raw.weeks)) {
+    const mondays = Object.keys(raw.weeks).filter(isMonday).sort().reverse().slice(0, WEEK_LIMIT);
+    for (const monday of mondays) {
+      const week = cleanWeek(raw.weeks[monday]);
+      if (!week) continue;
+      // Leave out meals that no longer exist, then see if anything is still asked for.
+      const kept = cleanWeek({ ...week, want: week.want.filter((want) => known(want.id)), skip: week.skip.filter(known) });
+      if (kept) custom.weeks[monday] = kept;
+    }
+  }
   return custom;
 }
 
@@ -134,6 +166,11 @@ function normalizeReminders(raw) {
       until: isDate(p.until) ? p.until : null,
       times,
       commit: typeof p.commit === 'string' ? p.commit.slice(0, 64) : null,
+      weeks: Object.fromEntries(Object.entries(isPlainObject(p.weeks) ? p.weeks : {})
+        .filter(([monday, mark]) => isMonday(monday) && typeof mark === 'string')
+        .sort()
+        .slice(-4)
+        .map(([monday, mark]) => [monday, mark.slice(0, 16)])),
     },
   };
 }
@@ -531,7 +568,8 @@ export const store = {
       if (Object.keys(clean).length) state.swaps[date] = clean;
       else delete state.swaps[date];
     }
-    state.custom = { ...state.custom, meals: { ...meals, added: meals.added.filter((m) => m.id !== id), auto }, menu };
+    // normalizeCustom drops it from the shakes and from every week plan too.
+    state.custom = normalizeCustom({ ...state.custom, meals: { ...meals, added: meals.added.filter((m) => m.id !== id), auto }, menu });
     write();
   },
   /** Let the plan pick a snack by itself, or not. */
@@ -552,6 +590,22 @@ export const store = {
   },
   resetMenu() {
     state.custom = { ...state.custom, menu: {} };
+    write();
+  },
+
+  // ---- shakes and week plans
+
+  /** How many shakes a usual day has (0-3) and which shake it is. */
+  setShakes(shakes) {
+    state.custom = normalizeCustom({ ...state.custom, shakes: { ...state.custom.shakes, ...shakes } });
+    write();
+  },
+  /** Save what you asked for in the week starting on this Monday. Pass null to clear it. */
+  setWeek(monday, wishes) {
+    const weeks = { ...state.custom.weeks };
+    if (wishes) weeks[monday] = wishes;
+    else delete weeks[monday];
+    state.custom = normalizeCustom({ ...state.custom, weeks });
     write();
   },
 

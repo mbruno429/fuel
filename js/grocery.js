@@ -25,7 +25,7 @@
 //      left alone, and once shopping has started no meal change is suggested.
 //      Nothing changes until applied.
 
-import { addDays, formatDay, isValidDate, planForDate } from './core.js';
+import { addDays, formatDay, isValidDate, planForDate, shakeIn } from './core.js';
 import { mealsForSlot } from './meals.js';
 import { nutWordIn } from './allergens.js';
 
@@ -715,7 +715,9 @@ function assemble(input, days, opening) {
     meals,
     unmapped: [...new Set(days.flatMap((day) => day.unmapped))].sort(),
     // Meals of yours entered as numbers have no ingredients to buy.
-    numbersOnly: [...new Set(meals.filter(({ meal }) => meal.numbersOnly).map(({ meal }) => meal.name))].sort(),
+    numbersOnly: [...new Set(meals.filter(({ meal }) => meal.numbersOnly && !meal.out && !shakeIn(meal)).map(({ meal }) => meal.name))].sort(),
+    // Shakes are bought by the bottle or the tub, not priced here: how many the plan calls for.
+    shakes: shakeCounts(meals),
     seasonings: seasoningsFor(meals),
   };
 }
@@ -848,6 +850,17 @@ export function fitBudget(input) {
   return { ...result, status: total <= budgetCents ? 'fits' : 'short', moves, afterCents: total };
 }
 
+/** How many of each shake a list of planned meals holds: [{ name, count }], most first. */
+export function shakeCounts(meals) {
+  const counts = new Map();
+  for (const { meal } of meals) {
+    const shake = shakeIn(meal);
+    // A shake made from ingredients is shopped for like any other meal.
+    if (shake && shake.numbersOnly) counts.set(shake.name, (counts.get(shake.name) || 0) + 1);
+  }
+  return [...counts].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count || cmp(a.name, b.name));
+}
+
 // ---------------------------------------------------------------- sharing
 
 /** What is still to buy, as plain text, for Notes, Reminders or a message. */
@@ -865,6 +878,7 @@ export function listAsText(list) {
       out.push(`- ${line.name}: ${line.quantity}${line.brand ? `, ${line.brand}` : ''}${line.check ? ' (check the label)' : ''}`);
     }
   }
+  if (list.shakes && list.shakes.length) out.push('', `Shakes: ${list.shakes.map(({ name, count }) => `${count} x ${name}`).join(', ')}.`);
   if (list.seasonings.length) out.push('', `Seasonings the recipes use: ${list.seasonings.join(', ')}.`);
   return out.join('\n');
 }

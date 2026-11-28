@@ -48,7 +48,7 @@ for (const meal of MEALS) {
   if (Math.abs(atwater - meal.kcal) / meal.kcal > 0.1) note += flag(`macros add up to ${atwater} kcal`);
   const range = SLOT_RANGE[meal.slot];
   if (range && (meal.kcal < range[0] || meal.kcal > range[1])) note += flag(`outside ${range.join('-')} for ${meal.slot}`);
-  if (meal.slot !== 'snack' && meal.protein < 30) note += flag('under 30 g protein');
+  if (meal.slot !== 'snack' && meal.slot !== 'shake' && meal.protein < 30) note += flag('under 30 g protein');
   for (const [food, grams, how] of meal.items) {
     if (!FOODS[food]) note += flag(`unknown food ${food}`);
     if (!(grams > 0) || !how) note += flag(`bad item ${food}`);
@@ -60,7 +60,7 @@ for (const meal of MEALS) {
 
 const used = new Set(ROTATION.flatMap((day) => Object.values(day)));
 for (const meal of MEALS) {
-  if (meal.slot !== 'snack' && !used.has(meal.id)) console.log(`${meal.id}${flag('never used in the rotation')}`);
+  if (meal.slot !== 'snack' && meal.slot !== 'shake' && !used.has(meal.id)) console.log(`${meal.id}${flag('never used in the rotation')}`);
 }
 
 // Find a Monday of week A so the printout starts at rotation day 0.
