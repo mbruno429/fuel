@@ -955,7 +955,7 @@ function groceriesView() {
     ${groceryControls(fit)}
     ${budgetCard(fit)}
     <p class="notice">${ICON.warn}<span>The list follows your plan, which has no peanuts or tree nuts. The app cannot read a package, so read the label on anything marked &ldquo;Check the label&rdquo; and on any brand that is new to you.</span></p>
-    ${list.shakes.length ? `<p class="hint">Not on this list: ${esc(list.shakes.map(({ name, count }) => `${count} ${count === 1 ? lower(name) : `${lower(name)}s`}`).join(' and '))} for these ${list.days} days. Buy ${list.shakes.length === 1 && list.shakes[0].count === 1 ? 'it' : 'them'} the way you usually do, and read the label for nuts.</p>` : ''}
+    ${list.shakes.length ? `<p class="hint">Not on this list: ${esc(list.shakes.map(({ name, count }) => `${count} × ${name}`).join(' and '))} for these ${list.days} days. Buy ${list.shakes.length === 1 && list.shakes[0].count === 1 ? 'it' : 'them'} the way you usually do, and read the label for nuts.</p>` : ''}
     ${list.numbersOnly.length ? `<p class="hint">${esc(list.numbersOnly.join(', '))} ${list.numbersOnly.length === 1 ? 'is' : 'are'} entered as totals, with no ingredients, so ${list.numbersOnly.length === 1 ? 'it adds' : 'they add'} nothing to this list.</p>` : ''}
     ${list.unmapped.length ? `<p class="notice notice--warn" role="alert">${ICON.warn}<span>The price list has no entry for ${esc(list.unmapped.map((food) => food.replace(/_/g, ' ')).join(', '))}, so ${list.unmapped.length === 1 ? 'it is' : 'they are'} missing from this list. The meals still need ${list.unmapped.length === 1 ? 'it' : 'them'}.</span></p>` : ''}
     ${count ? `
@@ -2212,12 +2212,12 @@ function shakesPage() {
         <li>
           <button type="button" class="option${current ? ' is-current' : ''}" data-action="choose-shake" data-meal="${esc(meal.id)}" data-key="shake-${esc(meal.id)}" ${current ? 'aria-current="true"' : ''}>
             <span class="option__name">${esc(meal.name)}${current ? '<span class="option__note">In the plan</span>' : ''}</span>
-            <span class="option__nums">${formatNumber(meal.kcal)} kcal, ${meal.protein} g protein${meal.origin === 'built-in' ? ', typical numbers' : ''}</span>
+            <span class="option__nums">${formatNumber(meal.kcal)} kcal, ${meal.protein} g protein${meal.origin === 'built-in' ? ', from the label' : ''}</span>
           </button>
         </li>`;
   }).join('')}
       </ul>
-      <p class="form-help">The built-in numbers are typical ones. Set them from your own shake&rsquo;s label so the day adds up.</p>
+      <p class="form-help">The numbers are from one flavor&rsquo;s label; flavors differ by 10 to 30 kcal. If yours differs, set its label numbers so the day adds up.</p>
       <div class="btn-row">
         ${chosen ? `<button type="button" class="btn btn--primary" data-action="edit-meal" data-meal="${esc(chosen.id)}" data-key="edit-shake">Set its label numbers</button>` : ''}
         <button type="button" class="btn" data-action="new-meal" data-slot="shake" data-key="new-shake">Add another shake</button>

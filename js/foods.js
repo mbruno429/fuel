@@ -32,6 +32,11 @@ export const FOODS = {
   parmesan: [420, 30.0, 12.0, 28.0, 0],
   whey: [400, 80.0, 10.0, 5.0, 0],
 
+  // Packaged bars, per 100 g from the 45 g bar's label. Only these two
+  // flavors: other NuGo Slim flavors contain allergens this plan avoids.
+  nugo_raspberry: [377.8, 37.8, 37.8, 13.3, 13.3],
+  nugo_mint: [377.8, 37.8, 40.0, 13.3, 13.3],
+
   // Grains and starches
   oats: [379, 13.2, 67.7, 6.5, 10.1],
   bread_ww: [252, 12.5, 42.7, 3.5, 6.0],
@@ -121,6 +126,8 @@ export const FOOD_NAMES = {
   feta: 'Feta',
   parmesan: 'Parmesan, grated',
   whey: 'Whey protein powder',
+  nugo_raspberry: 'NuGo Slim bar, Raspberry Truffle',
+  nugo_mint: 'NuGo Slim bar, Chocolate Mint',
   oats: 'Rolled oats, dry',
   bread_ww: 'Whole-wheat bread',
   tortilla_ww: 'Whole-wheat tortilla, 8 inch',

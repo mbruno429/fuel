@@ -111,7 +111,7 @@ If you add an ingredient to `js/foods.js`, add it to an item's `foods` in the pr
 
 - The first shake takes the place of the snack, the second of breakfast, the third of lunch. Dinner is always a meal.
 - A shake is lighter than what it replaces, so the plan adds a mid-morning snack, and on bigger days some food to go with a shake, until the day is back at your target. It does not plan a day under your target to make room for shakes.
-- Two shakes are built in, with typical numbers. Set them from your own shake's label with **Set its label numbers**, or add a shake of your own.
+- Two shakes are built in: Equate High Performance Protein (160 kcal, 30 g protein) and SlimFast Advanced Nutrition (180 kcal, 20 g protein). The numbers are from one flavor's label; if yours differs, set it with **Set its label numbers**, or add a shake of your own.
 - Any single meal can be swapped for a shake, or a shake for a meal, from the Plan tab.
 - Shakes are not priced on the grocery list. The list says how many the days ahead call for.
 

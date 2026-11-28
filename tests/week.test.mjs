@@ -54,7 +54,8 @@ test('the built-in shakes are label numbers, and can be set from your own label'
   assert.equal(shakes.length, 2);
   for (const shake of shakes) {
     assert.ok(shake.numbersOnly && shake.items.length === 0);
-    assert.ok(shake.kcal >= 160 && shake.kcal <= 170, 'the 160 to 170 kcal that was asked for');
+    assert.ok(shake.kcal >= 160 && shake.kcal <= 180, 'the Equate and SlimFast shakes that were asked for');
+    assert.ok(shake.protein >= 20);
   }
   try {
     applyMealChanges({ edits: { 'k-protein': { name: 'My shake', facts: { kcal: 165, protein: 32, carbs: 4, fat: 2, fiber: 0 } } } });
@@ -150,14 +151,14 @@ test('a shake with food is one meal: the numbers add up and the food is what get
     const [shake, food] = lunch.parts;
     assert.equal(shake.id, 'k-protein');
     assert.equal(lunch.id, `k-protein+${food.id}`);
-    assert.equal(lunch.name, `Protein shake + ${food.name}`);
+    assert.equal(lunch.name, `${shake.name} + ${food.name}`);
     for (const key of ['kcal', 'protein', 'carbs', 'fat', 'fiber']) assert.equal(lunch[key], shake[key] + food[key]);
     assert.equal(lunch.items, food.items);
     assert.equal(shakeIn(lunch), shake);
     assert.equal(shakeIn(food), null);
     // A morning snack comes before food beside a shake.
     assert.ok(slotOf(plan, 'morningSnack').meal && !slotOf(plan, 'breakfast').meal.parts);
-    assert.deepEqual(shakeCounts(plan.slots.filter((s) => s.meal)), [{ name: 'Protein shake', count: 3 }]);
+    assert.deepEqual(shakeCounts(plan.slots.filter((s) => s.meal)), [{ name: 'Protein shake (Equate)', count: 3 }]);
   });
 });
 
@@ -448,8 +449,8 @@ test('reminders: a week with wishes gets its own events, and the repeating ones 
   withPlan({ shakes: { perDay: 3, id: 'k-protein' } }, () => {
     const text = buildRemindersICS({ fromDate: from, untilDate: '2027-03-27', kcalTarget: 1800, stamp: new Date(0) }).text.replace(/\r\n /g, '');
     assert.ok(text.includes('SUMMARY:Breakfast: Protein shake'));
-    assert.ok(/SUMMARY:Lunch: Protein shake \+ /.test(text));
-    assert.ok(text.includes('- Protein shake\\n- '));
+    assert.ok(/SUMMARY:Lunch: Protein shake \(Equate\) \+ /.test(text));
+    assert.ok(text.includes('- Protein shake (Equate)\\n- '));
     assert.notEqual(text, plain.text.replace(/\r\n /g, ''));
   });
 });
@@ -547,7 +548,7 @@ test('shakes and week plans are saved, checked on the way in, and cleaned up whe
   store.setWeek(NEXT, { want: [], skip: [], out: [], shakes: null });
   assert.deepEqual(store.state.custom.weeks, {});
   // A built-in shake's label numbers are saved as a change, and can be put back.
-  assert.equal(store.saveMeal('k-protein', { name: 'Protein shake', facts: { kcal: 165, protein: 32, carbs: 4, fat: 2, fiber: 0 } }), 'k-protein');
+  assert.equal(store.saveMeal('k-protein', { name: 'Protein shake (Equate)', facts: { kcal: 165, protein: 32, carbs: 4, fat: 2, fiber: 0 } }), 'k-protein');
   assert.deepEqual(store.state.custom.meals.edits['k-protein'].facts, { kcal: 165, protein: 32, carbs: 4, fat: 2, fiber: 0 });
   store.resetMeal('k-protein');
   assert.deepEqual(store.state.custom.meals.edits, {});
