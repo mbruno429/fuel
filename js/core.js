@@ -585,7 +585,14 @@ function pickLiked(days, wishes) {
     count(best.meal);
     day.cells[slot] = { kind: 'pick', meal: best.meal, instead: cell.instead || cell.meal };
   }
-  for (const slot of LIKE_SLOTS) spreadOut(days, slot);
+  for (const slot of LIKE_SLOTS) {
+    spreadOut(days, slot);
+    // Moved back onto the day the menu had it: then it is the menu's meal again.
+    for (const day of days) {
+      const cell = day.cells[slot];
+      if (cell.kind === 'pick' && cell.meal.id === cell.instead.id) day.cells[slot] = { kind: 'menu', meal: cell.meal };
+    }
+  }
 }
 
 /**
