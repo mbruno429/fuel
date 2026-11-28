@@ -5,6 +5,10 @@ import { CONFIG } from './config.js';
 import { nutWordIn } from './allergens.js';
 import {
   KCAL_FLOOR,
+  MAX_SHAKES,
+  MAX_SHIFT,
+  OUT_KCAL_MAX,
+  OUT_KCAL_MIN,
   SLOT_LABELS,
   addDays,
   buildRemindersICS,
@@ -14,22 +18,34 @@ import {
   formatNumber,
   formatTime,
   getMealTimes,
+  isShake,
   isSnackSlot,
   isValidDate,
   isValidTime,
   librarySlot,
   minutesOfDay,
+  mondayOf,
   monthName,
   orderedSlots,
   paceCheck,
+  placeWant,
   planForDate,
+  planVersion,
   planWeightOn,
   remindersSignature,
   rotationIndex,
   setMealTimes,
+  setPlanContext,
+  shakeIn,
+  shakesPerDay,
   sumEntries,
   targetFor,
+  theShake,
   todayStr,
+  weekBudgets,
+  weekPlan,
+  weekSignatures,
+  weekWishes,
   weekdayIndex,
   withTargets,
 } from './core.js';
@@ -68,7 +84,6 @@ import {
   ingredientText,
   mealById,
   mealsForSlot,
-  mealsVersion,
   nutritionFor,
 } from './meals.js';
 import {
@@ -108,12 +123,17 @@ function parseRoute() {
   const [name, arg] = location.hash.replace(/^#\/?/, '').split('/');
   if (name === 'day' && isValidDate(arg)) return { name: 'day', date: arg };
   if (name === 'settings' && Object.hasOwn(SETTINGS_PAGES, arg || '')) return { name: 'settings', page: arg };
+  if (name === 'week') {
+    // Only this week and the next can be planned.
+    const first = mondayOf(todayStr());
+    return [first, addDays(first, 7)].includes(arg) ? { name: 'week', monday: arg } : { name: 'plan' };
+  }
   if (['plan', 'groceries', 'log', 'progress', 'settings'].includes(name)) return { name };
   return { name: 'today' };
 }
 
-const TAB_FOR = { today: 'today', day: 'log', plan: 'plan', groceries: 'plan', log: 'log', progress: 'progress', settings: 'settings' };
-const TITLE_FOR = { today: 'Today', day: 'Log', plan: 'Plan', groceries: 'Groceries', log: 'Log', progress: 'Progress', settings: 'Settings' };
+const TAB_FOR = { today: 'today', day: 'log', plan: 'plan', week: 'plan', groceries: 'plan', log: 'log', progress: 'progress', settings: 'settings' };
+const TITLE_FOR = { today: 'Today', day: 'Log', plan: 'Plan', week: 'Plan your week', groceries: 'Groceries', log: 'Log', progress: 'Progress', settings: 'Settings' };
 
 let lastRouteKey = null;
 let anchor = null; // the control being tapped and where it sat, so a redraw can keep it under the finger
@@ -131,6 +151,7 @@ function render() {
   if (!settings) app.innerHTML = setupView();
   else if (route.name === 'day') app.innerHTML = dayView(route.date);
   else if (route.name === 'plan') app.innerHTML = planView();
+  else if (route.name === 'week') app.innerHTML = weekView(route.monday);
   else if (route.name === 'groceries') app.innerHTML = groceriesView();
   else if (route.name === 'log') app.innerHTML = logView();
   else if (route.name === 'progress') app.innerHTML = progressView();
@@ -186,9 +207,42 @@ function withAnchor(el, run) {
 
 // ------------------------------------------------------------------ day screen
 
+// ---- the day's calorie budget
+// A week is judged as a whole: a meal out that runs over, or days already
+// eaten over, come off the days still ahead (core.js, weekBudgets).
+
+let stateRev = 0; // goes up with every saved change
+store.subscribe(() => {
+  stateRev += 1;
+});
+let budgetMemo = { key: '', weeks: new Map() };
+
+/** The budgets of the week starting on a Monday, as they stand today. */
+function budgetsFor(monday) {
+  applyCustom();
+  const today = todayStr();
+  const key = `${stateRev}|${today}|${planVersion()}`;
+  if (budgetMemo.key !== key) budgetMemo = { key, weeks: new Map() };
+  if (!budgetMemo.weeks.has(monday)) {
+    const { settings, swaps, log } = store.state;
+    const end = addDays(monday, 6);
+    const eaten = {};
+    for (const entry of log) {
+      if (entry.date >= monday && entry.date <= end && entry.date < today) eaten[entry.date] = (eaten[entry.date] || 0) + entry.kcal;
+    }
+    budgetMemo.weeks.set(monday, weekBudgets(monday, (date) => targetFor(settings, date).kcal, { today, eaten, swaps }));
+  }
+  return budgetMemo.weeks.get(monday);
+}
+
+const dayBudget = (date) => budgetsFor(mondayOf(date)).days[weekdayIndex(date)];
+const kcalBudget = (date) => dayBudget(date).budget;
+
 function dayModel(date) {
   const { settings, swaps } = store.state;
-  const target = targetFor(settings, date);
+  const usual = targetFor(settings, date);
+  const budget = dayBudget(date);
+  const target = { kcal: budget.budget, protein: usual.protein, usual: usual.kcal, delta: budget.delta, over: budget.past ? 0 : budget.over };
   const plan = planForDate(date, target.kcal, swaps[date] || {});
   const entries = store.entriesFor(date);
   const used = new Set();
@@ -242,6 +296,8 @@ function factsPanel(date, model) {
       <div class="meter meter--thick${over ? ' is-over' : ''}" role="img" aria-label="${formatNumber(totals.kcal)} of ${formatNumber(target.kcal)} calories eaten">
         <span style="width:${Math.min(100, Math.max(0, kcalPct))}%"></span>
       </div>
+      ${target.delta < 0 ? `<p class="facts__note">${isToday ? 'Today&rsquo;s' : 'This day&rsquo;s'} target is ${formatNumber(-target.delta)} kcal under your usual ${formatNumber(target.usual)}, to even out the week. <a href="#/week/${mondayOf(date)}">See the week</a></p>` : ''}
+      ${target.over > 0 ? `<p class="facts__note">Planned ${formatNumber(target.over)} kcal over your usual ${formatNumber(target.usual)}. The other days of the week make up for it. <a href="#/week/${mondayOf(date)}">See the week</a></p>` : ''}
       <p class="facts__dv">% of daily target</p>
       <p class="facts__row"><span><strong>Eaten</strong> ${formatNumber(totals.kcal)} of ${formatNumber(target.kcal)} kcal</span><strong>${kcalPct}%</strong></p>
       <p class="facts__row"><span><strong>Protein</strong> ${totals.protein} of ${target.protein} g${proteinMet ? ', target met' : ''}</span><strong>${proteinPct}%</strong></p>
@@ -338,7 +394,7 @@ function planView() {
   const days = [];
   for (let i = 0; i < 14; i += 1) {
     const date = addDays(today, i);
-    const plan = planForDate(date, settings.kcalTarget, swaps[date] || {});
+    const plan = planForDate(date, kcalBudget(date), swaps[date] || {});
     const title = i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : formatDay(date, { long: true });
     days.push(`
       <section class="plan-day" aria-labelledby="plan-${date}">
@@ -363,14 +419,18 @@ function planView() {
       <h1>Plan</h1>
       <p>The next two weeks. Tap a meal for the recipe, or to swap it.</p>
     </header>
+    ${weekLinks()}
     ${groceryLink()}
-    <p class="notice">${ICON.warn}<span>No recipe uses peanuts or tree nuts. Packaged foods can still carry nut warnings, so read the label on protein powder, oats, bread, tortillas, hummus, seasoning mixes and sauces.</span></p>
+    <p class="notice">${ICON.warn}<span>No recipe uses peanuts or tree nuts. Packaged foods can still carry nut warnings, so read the label on shakes, protein powder, oats, bread, tortillas, hummus, seasoning mixes and sauces.</span></p>
     ${days.join('')}
     <section class="rules" aria-labelledby="rules-title">
       <div class="rule rule--medium"></div>
       <h2 id="rules-title">How the plan works</h2>
       <ul>
-        <li>${formatNumber(settings.kcalTarget)} kcal and ${settings.proteinTarget} g protein a day, as three meals plus a snack sized to fit.</li>
+        <li>${formatNumber(settings.kcalTarget)} kcal and ${settings.proteinTarget} g protein a day, ${shakesPerDay()
+    ? `with ${shakesPerDay()} ${shakesPerDay() === 1 ? 'shake' : 'shakes'} a day counted in and the meals and a snack sized to fit around them.`
+    : 'as three meals plus a snack sized to fit.'}</li>
+        <li>A week is judged as a whole. A meal out that runs over, or a day you ate over, comes off the days still ahead, never by more than ${MAX_SHIFT} kcal a day and never under ${formatNumber(KCAL_FLOOR)}.</li>
         <li>Weigh in a few mornings a week. After two weeks the Progress tab compares your trend with your goal and suggests a new calorie target if you are off pace.</li>
         <li>Keep up strength training so the weight that comes off is fat, not muscle.</li>
         <li>The hummus and the sesame oil contain sesame, and a few recipes use chia seeds. Swap those meals if you avoid sesame or seeds.</li>
@@ -403,7 +463,7 @@ function logView() {
   const rows = [];
   for (let date = today; date >= first && rows.length < 400; date = addDays(date, -1)) {
     const day = byDate.get(date);
-    const target = targetFor(settings, date).kcal;
+    const target = kcalBudget(date);
     const pct = day ? Math.round((day.kcal / target) * 100) : 0;
     const over = day && day.kcal > target;
     rows.push(`
@@ -631,7 +691,8 @@ function groceryModel() {
   const { settings, swaps, grocery } = store.state;
   const today = todayStr();
   const logged = loggedSince(today);
-  const key = JSON.stringify([today, catalog.updated, grocery, swaps, logged, settings.targets, settings.kcalTarget, settings.proteinTarget, mealsVersion()]);
+  const budgets = Array.from({ length: 14 }, (_, i) => kcalBudget(addDays(today, i)));
+  const key = JSON.stringify([today, catalog.updated, grocery, swaps, logged, settings.targets, settings.kcalTarget, settings.proteinTarget, planVersion(), budgets]);
   if (groceryMemo && groceryMemo.key === key) return groceryMemo.fit;
   const fit = fitBudget({
     catalog: shopCatalog(),
@@ -640,7 +701,7 @@ function groceryModel() {
     storeId: grocery.store,
     start: today,
     days: grocery.days,
-    kcalFor: (date) => targetFor(settings, date).kcal,
+    kcalFor: kcalBudget,
     proteinFor: (date) => targetFor(settings, date).protein,
     swaps,
     logged,
@@ -894,6 +955,7 @@ function groceriesView() {
     ${groceryControls(fit)}
     ${budgetCard(fit)}
     <p class="notice">${ICON.warn}<span>The list follows your plan, which has no peanuts or tree nuts. The app cannot read a package, so read the label on anything marked &ldquo;Check the label&rdquo; and on any brand that is new to you.</span></p>
+    ${list.shakes.length ? `<p class="hint">Not on this list: ${esc(list.shakes.map(({ name, count }) => `${count} ${count === 1 ? lower(name) : `${lower(name)}s`}`).join(' and '))} for these ${list.days} days. Buy ${list.shakes.length === 1 && list.shakes[0].count === 1 ? 'it' : 'them'} the way you usually do, and read the label for nuts.</p>` : ''}
     ${list.numbersOnly.length ? `<p class="hint">${esc(list.numbersOnly.join(', '))} ${list.numbersOnly.length === 1 ? 'is' : 'are'} entered as totals, with no ingredients, so ${list.numbersOnly.length === 1 ? 'it adds' : 'they add'} nothing to this list.</p>` : ''}
     ${list.unmapped.length ? `<p class="notice notice--warn" role="alert">${ICON.warn}<span>The price list has no entry for ${esc(list.unmapped.map((food) => food.replace(/_/g, ' ')).join(', '))}, so ${list.unmapped.length === 1 ? 'it is' : 'they are'} missing from this list. The meals still need ${list.unmapped.length === 1 ? 'it' : 'them'}.</span></p>` : ''}
     ${count ? `
@@ -1219,6 +1281,7 @@ async function shareList() {
 
 const SETTINGS_PAGES = {
   times: 'Meal times',
+  shakes: 'Shakes',
   meals: 'Meals',
   menu: 'Two-week menu',
   reminders: 'Meal reminders',
@@ -1226,8 +1289,8 @@ const SETTINGS_PAGES = {
   stores: 'Stores',
 };
 const TIME_SLOTS = ['breakfast', 'morningSnack', 'lunch', 'snack', 'dinner'];
-const KIND_LABELS = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snack: 'Snack' };
-const KIND_PLURALS = { breakfast: 'Breakfasts', lunch: 'Lunches', dinner: 'Dinners', snack: 'Snacks' };
+const KIND_LABELS = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snack: 'Snack', shake: 'Shake' };
+const KIND_PLURALS = { breakfast: 'Breakfasts', lunch: 'Lunches', dinner: 'Dinners', snack: 'Snacks', shake: 'Shakes' };
 const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 let appliedCustom = null;
@@ -1239,18 +1302,19 @@ function applyCustom() {
   appliedCustom = custom;
   setMealTimes(custom.times);
   applyMealChanges({ ...custom.meals, menu: custom.menu });
+  setPlanContext({ shakes: custom.shakes, weeks: custom.weeks });
 }
 
 const backToSettings = () => `<a class="back" href="#/settings">${ICON.back}Settings</a>`;
 
 /** The meal slots that come up at all in the next two weeks. */
 function slotsInPlan() {
-  const { settings, swaps } = store.state;
+  const { swaps } = store.state;
   const today = todayStr();
   const slots = new Set();
   for (let i = 0; i < 14; i += 1) {
     const date = addDays(today, i);
-    for (const { slot } of planForDate(date, targetFor(settings, date).kcal, swaps[date] || {}).slots) slots.add(slot);
+    for (const { slot } of planForDate(date, kcalBudget(date), swaps[date] || {}).slots) slots.add(slot);
   }
   return slots;
 }
@@ -1314,6 +1378,7 @@ function hubRows() {
       <h2 id="set-meals">Meals and reminders</h2>
       <nav class="rows" aria-labelledby="set-meals">
         ${hubRow('times', timesSummary())}
+        ${hubRow('shakes', shakesSummary())}
         ${hubRow('meals', mealsSummary())}
         ${hubRow('menu', menuChanged ? `${menuChanged} ${menuChanged === 1 ? 'meal' : 'meals'} changed from the original` : 'The original menu')}
         ${hubRow('reminders', reminderText, status.state === 'stale')}
@@ -1331,6 +1396,7 @@ function hubRows() {
 
 function settingsPage(page) {
   if (page === 'times') return timesPage();
+  if (page === 'shakes') return shakesPage();
   if (page === 'meals') return mealsPage();
   if (page === 'menu') return menuPage();
   if (page === 'reminders') return remindersPage();
@@ -1362,7 +1428,7 @@ function timesPage() {
       ${field('morningSnack')}
       <p class="form-help">${present.has('morningSnack')
     ? 'Your plan has a morning snack on some days.'
-    : 'A morning snack only comes up at about 2,000 kcal a day and more, so your plan has none right now.'}</p>
+    : 'A morning snack only comes up on days with a shake, or at about 2,000 kcal a day and more, so your plan has none right now.'}</p>
       <p class="form-error" role="alert" hidden></p>
       <div class="btn-row">
         <button class="btn btn--primary" data-key="save-times">Save meal times</button>
@@ -1405,11 +1471,24 @@ function mealsPage() {
         <div class="rows">${meals.map(libraryRow).join('')}</div>
       </section>`;
   }).join('')}
-    <p class="hint">Snacks are not in the menu: each day the plan picks the snack that best fills the calories the meals leave. Open a snack to keep it out of those picks.</p>`;
+    <p class="hint">Snacks are not in the menu: each day the plan picks the snack that best fills the calories the meals leave. Open a snack to keep it out of those picks. Shakes come into the plan under <a href="#/settings/shakes">Shakes</a>.</p>`;
 }
 
 function recipeHtml(meal) {
   const method = meal.method ? `<h3>How to make it</h3><p class="method">${esc(meal.method)}</p>` : '';
+  if (meal.out) return '<p class="form-help">A meal out, so the calories are your estimate and the protein is a guess. Afterwards, tick it to log the estimate, or use Log something else for what you really had.</p>';
+  if (meal.parts) {
+    const [shake, food] = meal.parts;
+    return `
+      <h3>What goes in</h3>
+      <ul class="ingredients">
+        <li><span>${esc(shake.name)}</span><span class="ingredients__g">${formatNumber(shake.kcal)} kcal</span></li>
+        ${food.items.map((item) => `<li><span>${esc(ingredientText(item))}</span><span class="ingredients__g">${gramsText(item[1])} g</span></li>`).join('')}
+      </ul>
+      <p class="form-help">The food brings the day up to your target: a shake alone is lighter than the meal it replaces.</p>
+      ${method}`;
+  }
+  if (isShake(meal) && meal.numbersOnly) return `<p class="form-help">Counted from its label. Read the label for nuts whenever you buy a different one.</p>${method}`;
   if (meal.numbersOnly) return `<p class="form-help">Entered as totals, so there are no ingredients to list or to buy.</p>${method}`;
   return `
     <h3>What goes in</h3>
@@ -1467,8 +1546,8 @@ function openDeleteMealSheet(id) {
 let draft = null;
 const EMPTY_FACTS = { kcal: '', protein: '', carbs: '', fat: '' };
 
-function startDraft(id) {
-  if (!id) return { id: null, slot: 'dinner', name: '', mode: 'items', items: [], facts: { ...EMPTY_FACTS }, method: '', nutOk: false };
+function startDraft(id, slot = 'dinner') {
+  if (!id) return { id: null, slot, name: '', mode: slot === 'shake' ? 'facts' : 'items', items: [], facts: { ...EMPTY_FACTS }, method: '', nutOk: false };
   const meal = mealById(id);
   return {
     id,
@@ -1477,7 +1556,7 @@ function startDraft(id) {
     mode: meal.numbersOnly ? 'facts' : 'items',
     items: meal.items.map(([food, grams, how]) => ({ food, grams: gramsText(grams), how, was: grams })),
     facts: meal.numbersOnly
-      ? { kcal: String(meal.kcal), protein: String(meal.protein), carbs: String(meal.carbs), fat: String(meal.fat) }
+      ? { kcal: String(meal.kcal), protein: String(meal.protein), carbs: String(meal.carbs), fat: String(meal.fat), fiber: String(meal.fiber) }
       : { ...EMPTY_FACTS },
     method: meal.method || '',
     nutOk: false,
@@ -1559,7 +1638,9 @@ function factsEditor(d) {
   return `
     <div class="field-pair">${field('kcal', 'Calories', 4000)}${field('protein', 'Protein, g', 400)}</div>
     <div class="field-pair">${field('carbs', 'Carbs, g', 600)}${field('fat', 'Fat, g', 300)}</div>
-    <p class="form-help">Totals from a menu or a label. With no ingredients, this meal adds nothing to the grocery list.</p>`;
+    <p class="form-help">${d.slot === 'shake'
+    ? 'The numbers on the label, for one serving the way you make it.'
+    : 'Totals from a menu or a label. With no ingredients, this meal adds nothing to the grocery list.'}</p>`;
 }
 
 function openMealEditor({ keepScroll = false, focus = null } = {}) {
@@ -1752,9 +1833,19 @@ function remindersPlan() {
   const soonest = addDays(today, 27);
   const until = settings.targetDate > soonest ? settings.targetDate : soonest;
   const times = getMealTimes();
-  const key = JSON.stringify([mealsVersion(), times, kcal, until]);
+  const key = JSON.stringify([planVersion(), times, kcal, until, mondayOf(today)]);
   if (remindersMemo.key !== key) {
-    remindersMemo = { key, plan: { today, kcal, until, times, signature: remindersSignature({ kcalTarget: kcal, mealTimes: times, untilDate: until }) } };
+    remindersMemo = {
+      key,
+      plan: {
+        today,
+        kcal,
+        until,
+        times,
+        signature: remindersSignature({ kcalTarget: kcal, mealTimes: times, untilDate: until }),
+        weeks: weekSignatures({ kcalTarget: kcal, mealTimes: times, today }),
+      },
+    };
   }
   return { ...remindersMemo.plan, today };
 }
@@ -1766,12 +1857,21 @@ function reminderStatus() {
   let state = 'stale';
   if (!key) state = 'off';
   else if (!published) state = 'ready';
-  else if (published.signature === plan.signature) state = 'current';
+  else if (published.signature === plan.signature && !staleWeeks(published, plan).length) state = 'current';
   return { state, key, plan, published };
+}
+
+/** The weeks (this one or the next) whose reminders no longer match what was asked for. */
+function staleWeeks(published, plan) {
+  return Object.keys(plan.weeks).filter((monday) => (published.weeks[monday] || '0') !== plan.weeks[monday]);
 }
 
 function staleReasons(published, plan) {
   const reasons = [];
+  for (const monday of staleWeeks(published, plan)) {
+    reasons.push(`Your plan for ${monday === mondayOf(plan.today) ? 'this week' : 'next week'} changed.`);
+  }
+  if (reasons.length && published.signature === plan.signature) return reasons;
   const present = slotsInPlan();
   for (const slot of orderedSlots(plan.times)) {
     if (present.has(slot) && published.times[slot] !== plan.times[slot]) {
@@ -1782,7 +1882,7 @@ function staleReasons(published, plan) {
     reasons.push(`Daily calories are ${formatNumber(plan.kcal)} now, not ${formatNumber(published.kcal)}, so some snacks differ.`);
   }
   if (published.until && published.until !== plan.until) reasons.push(`The reminders should now run until ${formatDay(plan.until, { year: true })}.`);
-  if (!reasons.length) reasons.push('Meals or the two-week menu changed.');
+  if (!reasons.some((reason) => !reason.startsWith('Your plan for'))) reasons.push('Meals, shakes or the two-week menu changed.');
   return reasons;
 }
 
@@ -1851,7 +1951,7 @@ function remindersPage() {
         <li>In the Settings app, go to Apps, Calendar, Accounts, Subscribed Calendars, and open the new calendar. Turn off <strong>Remove Alarms</strong>, or the reminders arrive without alerts.</li>
         <li>If you added the reminders by hand before, delete that Meals calendar so they do not show up twice.</li>
       </ol>
-      <p class="form-help">Calendar fetches the file again on its own schedule, so a change can take a few hours to arrive. If the link does nothing, open this address in Safari:</p>
+      <p class="form-help">Calendar fetches the file again on its own schedule, so a change can take a few hours to arrive. The reminders follow your menu, your shakes and your week plans. A swap of a single meal, or a snack changed to even out the week, shows in Fuel only. If the link does nothing, open this address in Safari:</p>
       <p class="address"><span id="reminders-address">${esc(urls.webcal)}</span><button type="button" class="btn btn--small" data-action="copy-address" data-key="copy-address">Copy</button></p>
     </section>
 
@@ -1926,7 +2026,7 @@ async function updateReminders() {
       same: sameCalendar,
     });
     publishing = false;
-    store.setPublished({ at: new Date().toISOString(), signature: plan.signature, kcal: plan.kcal, until: plan.until, times: plan.times, commit: result.commit });
+    store.setPublished({ at: new Date().toISOString(), signature: plan.signature, kcal: plan.kcal, until: plan.until, times: plan.times, commit: result.commit, weeks: plan.weeks });
     toast(result.unchanged ? 'The calendar file already matches your plan' : 'Updated. GitHub publishes it in about a minute.');
   } catch (error) {
     publishing = false;
@@ -2044,6 +2144,453 @@ function storesPage() {
     </div>`;
 }
 
+// ------------------------------------------------------------------ shakes
+// How many shakes a usual day has and which one. The plan counts them in and
+// sizes the rest of the day around them (core.js, planForDate).
+
+function shakesSummary() {
+  const perDay = shakesPerDay();
+  return perDay ? `${perDay} a day: ${theShake().name}` : 'None in the plan';
+}
+
+/** The next seven days as planned, averaged. */
+function comingAverage() {
+  const { settings, swaps } = store.state;
+  const today = todayStr();
+  const sum = { kcal: 0, protein: 0, target: 0 };
+  for (let i = 0; i < 7; i += 1) {
+    const date = addDays(today, i);
+    const plan = planForDate(date, kcalBudget(date), swaps[date] || {});
+    sum.kcal += plan.kcal;
+    sum.protein += plan.protein;
+    sum.target += targetFor(settings, date).kcal;
+  }
+  return { kcal: Math.round(sum.kcal / 7), protein: Math.round(sum.protein / 7), target: Math.round(sum.target / 7) };
+}
+
+const SHAKES_REPLACE = [
+  'It takes the place of your snack. Breakfast, lunch and dinner stay meals.',
+  'They take the place of your snack and your breakfast. Lunch and dinner stay meals.',
+  'They take the place of your snack, your breakfast and your lunch. Dinner stays a meal.',
+];
+
+function shakesPage() {
+  const { settings } = store.state;
+  const perDay = shakesPerDay();
+  const chosen = theShake();
+  const avg = comingAverage();
+  const status = reminderStatus();
+  const over = perDay > 0 && avg.kcal > avg.target + 75;
+  const lowProtein = perDay > 0 && avg.protein < settings.proteinTarget - 5;
+  return `
+    ${backToSettings()}
+    <header class="page-head">
+      <h1>Shakes</h1>
+      <p>Protein or meal replacement shakes you drink most days. Fuel counts them in and sizes the rest of the day around them.</p>
+    </header>
+    <section aria-labelledby="shakes-count">
+      <h2 id="shakes-count">Shakes a day</h2>
+      <div class="segmented segmented--4" role="radiogroup" aria-labelledby="shakes-count">
+        ${[0, 1, 2, 3].map((n) => `<button type="button" role="radio" aria-checked="${n === perDay}" data-action="set-shakes" data-n="${n}" data-key="shakes-${n}">${n === 0 ? 'None' : n}</button>`).join('')}
+      </div>
+      ${perDay ? `
+        <p>${SHAKES_REPLACE[perDay - 1]}</p>
+        <p>A shake is lighter than what it replaces, so Fuel adds a mid-morning snack, and on bigger days some food to go with a shake, to bring the day back up to your target. It does not plan a day under your target to make room.</p>
+        <p class="form-help">The next 7 days average ${formatNumber(avg.kcal)} kcal and ${avg.protein} g protein a day. Your targets are ${formatNumber(avg.target)} kcal and ${settings.proteinTarget} g.</p>
+        ${over ? `<p class="notice notice--warn">${ICON.warn}<span>That is over your target: ${perDay === 1 ? 'the shake comes' : 'the shakes come'} on top of meals that already fill the day.${perDay < MAX_SHAKES ? ' One more shake a day replaces another meal and brings it down.' : ''}</span></p>` : ''}
+        ${lowProtein ? `<p class="notice notice--warn">${ICON.warn}<span>Protein comes in under your target. A shake with more protein would close the gap.</span></p>` : ''}` : `
+        <p>With none, the plan is three meals and a snack sized to fit.</p>`}
+      <p class="form-help">For more or fewer on certain days, use Plan your week on the <a href="#/plan">Plan tab</a>.</p>
+    </section>
+    <section aria-labelledby="shakes-which">
+      <div class="rule rule--medium"></div>
+      <h2 id="shakes-which">Your shake</h2>
+      <ul class="options">
+        ${mealsForSlot('shake').map((meal) => {
+    const current = chosen && meal.id === chosen.id;
+    return `
+        <li>
+          <button type="button" class="option${current ? ' is-current' : ''}" data-action="choose-shake" data-meal="${esc(meal.id)}" data-key="shake-${esc(meal.id)}" ${current ? 'aria-current="true"' : ''}>
+            <span class="option__name">${esc(meal.name)}${current ? '<span class="option__note">In the plan</span>' : ''}</span>
+            <span class="option__nums">${formatNumber(meal.kcal)} kcal, ${meal.protein} g protein${meal.origin === 'built-in' ? ', typical numbers' : ''}</span>
+          </button>
+        </li>`;
+  }).join('')}
+      </ul>
+      <p class="form-help">The built-in numbers are typical ones. Set them from your own shake&rsquo;s label so the day adds up.</p>
+      <div class="btn-row">
+        ${chosen ? `<button type="button" class="btn btn--primary" data-action="edit-meal" data-meal="${esc(chosen.id)}" data-key="edit-shake">Set its label numbers</button>` : ''}
+        <button type="button" class="btn" data-action="new-meal" data-slot="shake" data-key="new-shake">Add another shake</button>
+      </div>
+      <p class="notice notice--warn">${ICON.warn}<span>Read the label of every shake for nuts. Some contain almond or other tree nuts, and some are made on equipment shared with peanuts and tree nuts. Fuel cannot check a product for you.</span></p>
+    </section>
+    ${status.state === 'stale' ? `<p class="notice notice--warn">${ICON.warn}<span>Your calendar reminders do not have this yet. <a href="#/settings/reminders">Update them</a> to match.</span></p>` : ''}`;
+}
+
+// ------------------------------------------------------------------ plan your week
+// What you ask for in one week: meals you want, meals to leave out, meals
+// eaten out, and how many shakes. Each change is saved at once and the week
+// is worked out again from the menu (core.js, weekPlan and weekBudgets).
+
+const emptyWishes = () => ({ shakes: null, want: [], skip: [], out: [] });
+const OUT_SIZES = [
+  [600, 'A light one'],
+  [900, 'A usual restaurant meal'],
+  [1300, 'A big one'],
+];
+
+/** Change a week's wishes and save them. */
+function editWeek(monday, change) {
+  const current = weekWishes(monday);
+  const wishes = current ? JSON.parse(JSON.stringify(current)) : emptyWishes();
+  change(wishes);
+  store.setWeek(monday, wishes);
+}
+
+/** The first day (0-6) of a week that is not behind us yet. */
+const firstOpenDay = (monday) => Math.max(0, diffDays(monday, todayStr()));
+
+const weekLabel = (monday) => (monday === mondayOf(todayStr()) ? 'This week' : 'Next week');
+
+function wishSummary(monday) {
+  const wishes = weekWishes(monday);
+  if (!wishes) return 'Nothing asked for yet';
+  const parts = [];
+  if (wishes.want.length) parts.push(`${wishes.want.length} ${wishes.want.length === 1 ? 'meal' : 'meals'} wanted`);
+  if (wishes.out.length) parts.push(`${wishes.out.length} eaten out`);
+  if (wishes.skip.length) parts.push(`${wishes.skip.length} left out`);
+  if (wishes.shakes) parts.push('shakes changed');
+  return parts.join(', ');
+}
+
+function weekLinks() {
+  const first = mondayOf(todayStr());
+  const next = addDays(first, 7);
+  const row = (monday, label) => `
+    <a class="log-row" href="#/week/${monday}" data-key="week-${monday}">
+      <span class="log-row__date">${esc(label)}</span>
+      <span class="log-row__nums">${esc(wishSummary(monday))}</span>
+      ${ICON.chevron}
+    </a>`;
+  return `
+    <section aria-labelledby="week-links">
+      <div class="rule rule--medium"></div>
+      <h2 id="week-links">Plan your week</h2>
+      <p>Say which meals you want, when you are eating out and how many shakes. Fuel fits the rest of the week around it.</p>
+      <nav class="rows" aria-labelledby="week-links">
+        ${row(first, `This week, ${shortRange(first)}`)}
+        ${row(next, `Next week, ${shortRange(next)}`)}
+      </nav>
+    </section>`;
+}
+
+function weekModel(monday) {
+  const { settings, swaps } = store.state;
+  const week = weekPlan(monday);
+  const budgets = budgetsFor(monday);
+  const days = budgets.days.map((budget, d) => ({
+    ...budget,
+    d,
+    cells: week.days[d].cells,
+    shakes: week.days[d].shakes,
+    plan: planForDate(budget.date, budget.budget, swaps[budget.date] || {}),
+    proteinTarget: targetFor(settings, budget.date).protein,
+  }));
+  const ahead = days.filter((day) => !day.past);
+  const mean = (pick) => Math.round(ahead.reduce((sum, day) => sum + pick(day), 0) / ahead.length);
+  return {
+    budgets,
+    days,
+    ahead,
+    avg: {
+      kcal: mean((day) => day.plan.kcal),
+      protein: mean((day) => day.plan.protein),
+      target: mean((day) => day.target),
+      proteinTarget: mean((day) => day.proteinTarget),
+    },
+  };
+}
+
+/** In plain words, what the week's wishes did to the plan. */
+function weekNotes(model, wishes) {
+  const { budgets, days, ahead, avg } = model;
+  const notes = [];
+  for (const want of wishes.want) {
+    const meal = mealById(want.id);
+    const cell = meal ? days[want.day].cells[meal.slot] : null;
+    if (meal && cell && cell.kind === 'out') notes.push(`${meal.name} is not on ${DAY_NAMES[want.day]}: that ${lower(SLOT_LABELS[meal.slot])} is eaten out. Move it to another day.`);
+  }
+  const usual = shakesPerDay();
+  for (const day of ahead) {
+    const asked = wishes.shakes && wishes.shakes[day.d] !== null ? wishes.shakes[day.d] : usual;
+    if (day.shakes < asked) {
+      notes.push(`${DAY_NAMES[day.d]} has ${day.shakes === 0 ? 'no shake' : day.shakes === 1 ? '1 shake' : `${day.shakes} shakes`}, not ${asked}: a meal you asked for, or one eaten out, is not turned into a shake.`);
+    }
+  }
+  for (const day of ahead) {
+    if (day.over > 0) notes.push(`${DAY_NAMES[day.d]} comes to about ${formatNumber(day.fixed)} kcal, ${formatNumber(day.over)} over a usual day.`);
+  }
+  if (budgets.pastNet > 0) notes.push(`The days logged so far this week ran ${formatNumber(budgets.pastNet)} kcal over in all.`);
+  if (budgets.pastNet < 0 && budgets.plannedOver > 0) {
+    notes.push(`The days logged so far came in ${formatNumber(-budgets.pastNet)} kcal under, which covers ${budgets.cut === 0 ? 'that' : 'part of that'}.`);
+  }
+  const lighter = ahead.filter((day) => day.delta < 0);
+  if (lighter.length) {
+    const cuts = lighter.map((day) => -day.delta);
+    const least = Math.min(...cuts);
+    const most = Math.max(...cuts);
+    const which = lighter.length === 1 ? `${DAY_NAMES[lighter[0].d]} is` : lighter.length === ahead.filter((day) => day.over === 0).length ? 'The other days are' : `${lighter.length} of the other days are`;
+    notes.push(`${which} ${least === most ? most : `${least} to ${most}`} kcal lighter to even the week out. That comes off the snack, not off a meal.`);
+  }
+  if (budgets.uncovered > 0) {
+    notes.push(`About ${formatNumber(budgets.uncovered)} kcal is not made up: no day goes under ${formatNumber(KCAL_FLOOR)} kcal or drops by more than ${MAX_SHIFT}.`);
+  }
+  if (avg.protein < avg.proteinTarget - 5) {
+    notes.push(`Protein averages ${avg.protein} g a day, under your ${avg.proteinTarget} g target.${shakesPerDay() || wishes.shakes ? ' A shake with more protein, or one shake fewer, would close the gap.' : ''}`);
+  }
+  return notes;
+}
+
+function trackSection(monday, model) {
+  const { settings, weights } = store.state;
+  const { budgets } = model;
+  const card = paceCard(paceCheck(weights, settings), settings);
+  let week = '';
+  if (diffDays(monday, todayStr()) > 0) { // this week, with days already behind us
+    if (!budgets.logged) week = 'Nothing is logged for the earlier days of this week, so there is nothing to make up.';
+    else if (budgets.pastNet === 0) week = `${budgets.logged} ${budgets.logged === 1 ? 'day' : 'days'} logged so far this week, right on target.`;
+    else week = `${budgets.logged} ${budgets.logged === 1 ? 'day' : 'days'} logged so far this week, ${formatNumber(Math.abs(budgets.pastNet))} kcal ${budgets.pastNet > 0 ? 'over' : 'under'} your targets in all.`;
+  }
+  return `
+    <section class="pace${card.warn ? ' pace--warn' : ''}" aria-labelledby="track-title">
+      <h2 id="track-title">${card.warn ? ICON.warn : ''}${esc(card.title)}</h2>
+      <p>${esc(card.body)}${card.action ? ' <a href="#/progress">Change it on the Progress tab.</a>' : ''}</p>
+      ${week ? `<p>${esc(week)}</p>` : ''}
+    </section>`;
+}
+
+const SLOT_TAGS = { want: 'You asked', instead: 'Stand-in' };
+
+function weekDay(monday, day, usual, wishes) {
+  const asked = wishes.shakes && wishes.shakes[day.d] !== null ? wishes.shakes[day.d] : usual;
+  const name = DAY_NAMES[day.d];
+  let note = '';
+  if (day.over > 0) note = `${formatNumber(day.over)} kcal over a usual day`;
+  else if (day.delta < 0) note = `${formatNumber(-day.delta)} kcal lighter than usual`;
+  return `
+    <section class="week-day" aria-labelledby="wd-${day.d}">
+      <header class="plan-day__head">
+        <h3 id="wd-${day.d}">${name}, ${esc(shortDate(day.date))}</h3>
+        <p>${formatNumber(day.plan.kcal)} kcal, ${day.plan.protein} g</p>
+      </header>
+      <div class="week-day__tools">
+        <label for="ws-${day.d}">Shakes</label>
+        <select id="ws-${day.d}" data-change="week-day-shakes" data-monday="${monday}" data-day="${day.d}" data-key="ws-${day.d}">
+          ${[0, 1, 2, 3].map((n) => `<option value="${n}"${n === asked ? ' selected' : ''}>${n}${n === usual ? ', the usual' : ''}</option>`).join('')}
+        </select>
+        ${note ? `<span class="week-day__note">${note}</span>` : ''}
+      </div>
+      <ol class="plan-day__meals">
+        ${day.plan.slots.map((s) => {
+    if (!s.meal) return '';
+    const tag = s.swapped ? 'Swapped' : SLOT_TAGS[s.kind] || '';
+    return `
+          <li>
+            <button type="button" data-action="open-meal" data-date="${day.date}" data-slot="${s.slot}" data-key="wk-${day.d}-${s.slot}">
+              <span class="plan-day__time">${esc(formatTime(s.time))}</span>
+              <span class="plan-day__name">${esc(s.meal.name)}${s.meal.out ? `<span class="plan-day__note">About ${formatNumber(s.meal.kcal)} kcal</span>` : ''}${tag ? `<span class="plan-day__note">${tag}</span>` : ''}</span>
+            </button>
+          </li>`;
+  }).join('')}
+      </ol>
+    </section>`;
+}
+
+function weekView(monday) {
+  const first = mondayOf(todayStr());
+  const wishes = weekWishes(monday) || emptyWishes();
+  const model = weekModel(monday);
+  const { ahead, avg } = model;
+  const usual = shakesPerDay();
+  const open = firstOpenDay(monday);
+  const notes = weekNotes(model, wishes);
+  const askedShakes = ahead.map((day) => (wishes.shakes && wishes.shakes[day.d] !== null ? wishes.shakes[day.d] : usual));
+  const allSame = askedShakes.every((n) => n === askedShakes[0]) ? askedShakes[0] : null;
+  const dayOptions = (selected) => DAY_NAMES.map((name, d) => (d >= open || d === selected ? `<option value="${d}"${d === selected ? ' selected' : ''}>${name}</option>` : '')).join('');
+  const remove = (action, data, label, key) => `<button type="button" class="icon-btn" data-action="${action}" data-monday="${monday}" ${data} data-key="${key}" aria-label="${esc(label)}">${ICON.close}</button>`;
+
+  return `
+    <a class="back" href="#/plan">${ICON.back}Plan</a>
+    <header class="page-head">
+      <h1>${weekLabel(monday)}</h1>
+      <p>${esc(shortRange(monday))}. Say what you want and Fuel fits the rest of the week around it, keeping each day at your target.</p>
+    </header>
+    <nav class="segmented" aria-label="Which week">
+      <a href="#/week/${first}" ${monday === first ? 'aria-current="page"' : ''} data-key="tab-this">This week</a>
+      <a href="#/week/${addDays(first, 7)}" ${monday !== first ? 'aria-current="page"' : ''} data-key="tab-next">Next week</a>
+    </nav>
+    ${trackSection(monday, model)}
+
+    <section aria-labelledby="wk-shakes">
+      <div class="rule rule--medium"></div>
+      <h2 id="wk-shakes">Shakes a day</h2>
+      <div class="segmented segmented--4" role="radiogroup" aria-labelledby="wk-shakes">
+        ${[0, 1, 2, 3].map((n) => `<button type="button" role="radio" aria-checked="${n === allSame}" data-action="week-shakes" data-monday="${monday}" data-n="${n}" data-key="wk-shakes-${n}">${n === 0 ? 'None' : n}</button>`).join('')}
+      </div>
+      <p class="form-help">${usual ? `Your usual is ${usual} a day.` : 'Your usual is none.'} The first replaces the snack, the second breakfast, the third lunch. One day can differ: set it on that day below.</p>
+    </section>
+
+    <section aria-labelledby="wk-want">
+      <div class="rule rule--medium"></div>
+      <h2 id="wk-want">Meals you want</h2>
+      ${wishes.want.length ? `
+        <ul class="wishes">
+          ${wishes.want.map((want, i) => {
+    const meal = mealById(want.id);
+    if (!meal) return '';
+    return `
+            <li>
+              <span class="wishes__name">${esc(meal.name)}<small>${KIND_LABELS[meal.slot]}, ${formatNumber(meal.kcal)} kcal</small></span>
+              <select data-change="week-want-day" data-monday="${monday}" data-index="${i}" data-key="want-day-${i}" aria-label="Day for ${esc(meal.name)}">${dayOptions(want.day)}</select>
+              ${remove('week-unwant', `data-index="${i}"`, `Take ${meal.name} off the list`, `unwant-${i}`)}
+            </li>`;
+  }).join('')}
+        </ul>` : '<p class="form-help">None yet. Pick a meal and Fuel finds it a day.</p>'}
+      <button type="button" class="btn" data-action="open-want" data-monday="${monday}" data-key="open-want">Add a meal you want</button>
+    </section>
+
+    <section aria-labelledby="wk-out">
+      <div class="rule rule--medium"></div>
+      <h2 id="wk-out">Eating out</h2>
+      ${wishes.out.length ? `
+        <ul class="wishes wishes--plain">
+          ${[...wishes.out].sort((a, b) => a.day - b.day || MAIN_SLOTS.indexOf(a.slot) - MAIN_SLOTS.indexOf(b.slot)).map((out) => `
+            <li>
+              <span class="wishes__name">${DAY_NAMES[out.day]} ${lower(SLOT_LABELS[out.slot])}<small>About ${formatNumber(out.kcal)} kcal</small></span>
+              ${remove('week-unout', `data-day="${out.day}" data-slot="${out.slot}"`, `Take ${DAY_NAMES[out.day]} ${lower(SLOT_LABELS[out.slot])} off the list`, `unout-${out.day}-${out.slot}`)}
+            </li>`).join('')}
+        </ul>` : '<p class="form-help">A restaurant, a party, a work lunch. Fuel plans the rest of that day, and the rest of the week, around it.</p>'}
+      <button type="button" class="btn" data-action="open-out" data-monday="${monday}" data-key="open-out">Add a meal out</button>
+    </section>
+
+    <section aria-labelledby="wk-skip">
+      <div class="rule rule--medium"></div>
+      <h2 id="wk-skip">Leave out this week</h2>
+      ${wishes.skip.length ? `
+        <ul class="wishes wishes--plain">
+          ${wishes.skip.map((id) => {
+    const meal = mealById(id);
+    if (!meal) return '';
+    return `
+            <li>
+              <span class="wishes__name">${esc(meal.name)}<small>${KIND_LABELS[meal.slot]}</small></span>
+              ${remove('week-unskip', `data-meal="${esc(id)}"`, `Put ${meal.name} back`, `unskip-${esc(id)}`)}
+            </li>`;
+  }).join('')}
+        </ul>` : '<p class="form-help">A meal you are not in the mood for. Another one of the same kind takes its place.</p>'}
+      <button type="button" class="btn" data-action="open-skip" data-monday="${monday}" data-key="open-skip">Leave a meal out</button>
+    </section>
+
+    <section aria-labelledby="wk-days">
+      <div class="rule rule--thick"></div>
+      <h2 id="wk-days">${open > 0 ? 'The rest of the week' : 'Your week'}</h2>
+      <p>Averages ${formatNumber(avg.kcal)} kcal and ${avg.protein} g protein a day. Your targets are ${formatNumber(avg.target)} kcal and ${avg.proteinTarget} g.</p>
+      ${notes.length ? `<ul class="reasons">${notes.map((note) => `<li>${esc(note)}</li>`).join('')}</ul>` : ''}
+      ${ahead.map((day) => weekDay(monday, day, usual, wishes)).join('')}
+    </section>
+    ${weekWishes(monday) ? `<button type="button" class="btn btn--wide" data-action="week-clear" data-monday="${monday}" data-key="week-clear">Clear everything asked for ${lower(weekLabel(monday))}</button>` : ''}`;
+}
+
+function openWantSheet(monday) {
+  const wishes = weekWishes(monday) || emptyWishes();
+  const open = firstOpenDay(monday);
+  const { days } = weekPlan(monday);
+  const wanted = new Set(wishes.want.map((want) => want.id));
+  const group = (slot) => `
+    <h3>${KIND_PLURALS[slot]}</h3>
+    <ul class="options">
+      ${mealsForSlot(slot).map((meal) => {
+    const on = days.findIndex((day, d) => d >= open && day.cells[slot].kind !== 'shake' && day.cells[slot].meal.id === meal.id);
+    const note = wanted.has(meal.id) ? 'Asked for' : on >= 0 ? `Already on ${DAY_NAMES[on]}` : '';
+    return `
+        <li>
+          <button type="button" class="option" data-action="week-want" data-monday="${monday}" data-meal="${esc(meal.id)}">
+            <span class="option__name">${esc(meal.name)}${note ? `<span class="option__note">${note}</span>` : ''}</span>
+            <span class="option__nums">${formatNumber(meal.kcal)} kcal, ${meal.protein} g protein</span>
+          </button>
+        </li>`;
+  }).join('')}
+    </ul>`;
+  openSheet(`
+    <p class="sheet__context">${weekLabel(monday)}</p>
+    <h2 class="sheet__title">A meal you want</h2>
+    <p>Pick one and Fuel finds it a day. You can move it to another day afterwards. A breakfast or lunch you ask for is served as a meal, not a shake.</p>
+    ${['dinner', 'lunch', 'breakfast'].map(group).join('')}`);
+}
+
+function openSkipSheet(monday) {
+  const open = firstOpenDay(monday);
+  const { days } = weekPlan(monday);
+  const onMenu = new Map();
+  days.forEach((day, d) => {
+    if (d < open) return;
+    for (const slot of MAIN_SLOTS) {
+      const cell = day.cells[slot];
+      if (cell.kind !== 'menu') continue;
+      const entry = onMenu.get(cell.meal.id) || { meal: cell.meal, days: [] };
+      entry.days.push(DAY_NAMES[d]);
+      onMenu.set(cell.meal.id, entry);
+    }
+  });
+  const list = [...onMenu.values()].sort((a, b) => MAIN_SLOTS.indexOf(a.meal.slot) - MAIN_SLOTS.indexOf(b.meal.slot) || a.meal.name.localeCompare(b.meal.name));
+  openSheet(`
+    <p class="sheet__context">${weekLabel(monday)}</p>
+    <h2 class="sheet__title">Leave a meal out</h2>
+    ${list.length ? `
+      <p>These are on the menu for the days left. The one you pick is replaced by another meal of the same kind, wherever it comes up.</p>
+      <ul class="options">
+        ${list.map(({ meal, days: names }) => `
+          <li>
+            <button type="button" class="option" data-action="week-skip" data-monday="${monday}" data-meal="${esc(meal.id)}">
+              <span class="option__name">${esc(meal.name)}</span>
+              <span class="option__nums">${KIND_LABELS[meal.slot]} on ${esc(names.join(' and '))}</span>
+            </button>
+          </li>`).join('')}
+      </ul>` : '<p>Nothing from the menu is left to leave out: the days ahead are shakes, meals you asked for, or meals out.</p>'}`);
+}
+
+function openOutSheet(monday) {
+  const open = firstOpenDay(monday);
+  openSheet(`
+    <p class="sheet__context">${weekLabel(monday)}</p>
+    <h2 class="sheet__title">A meal out</h2>
+    <form class="form" data-form="week-out" data-monday="${monday}" novalidate>
+      <div class="field-pair">
+        <div class="field">
+          <label for="o-day">Day</label>
+          <select id="o-day" name="day" data-key="o-day">${DAY_NAMES.map((name, d) => (d >= open ? `<option value="${d}">${name}</option>` : '')).join('')}</select>
+        </div>
+        <div class="field">
+          <label for="o-slot">Meal</label>
+          <select id="o-slot" name="slot" data-key="o-slot">${['dinner', 'lunch', 'breakfast'].map((slot) => `<option value="${slot}">${SLOT_LABELS[slot]}</option>`).join('')}</select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="o-size">How big a meal</label>
+        <select id="o-size" name="size" data-key="o-size">
+          ${OUT_SIZES.map(([kcal, label]) => `<option value="${kcal}"${kcal === 900 ? ' selected' : ''}>${label}, about ${formatNumber(kcal)} kcal</option>`).join('')}
+        </select>
+      </div>
+      <div class="field">
+        <label for="o-kcal">Calories, if you know them</label>
+        <input id="o-kcal" name="kcal" type="number" inputmode="numeric" min="${OUT_KCAL_MIN}" max="${OUT_KCAL_MAX}" step="10" placeholder="Optional" data-key="o-kcal">
+      </div>
+      <p class="form-help">It is an estimate, so when unsure, guess high. After the meal, log what you really had with Log something else.</p>
+      <p class="form-error" role="alert" hidden></p>
+      <button class="btn btn--primary btn--wide" data-key="save-out">Add it to the week</button>
+    </form>`);
+}
+
 // ------------------------------------------------------------------ first-run setup
 
 function setupView() {
@@ -2099,6 +2646,9 @@ function closeSheet() {
 }
 
 sheet.addEventListener('close', () => {
+  // The close event arrives a moment after close(). If another sheet was
+  // opened in that moment, this is its content now: leave it alone.
+  if (sheet.open) return;
   document.body.classList.remove('has-sheet');
   sheet.innerHTML = '';
   // The screen behind may have been redrawn, so find the opener again by its key.
@@ -2143,7 +2693,7 @@ function openMealSheet(date, slot) {
     <p class="sheet__context">${esc(when)}</p>
     <h2 class="sheet__title">${esc(meal ? meal.name : row.entry.name)}</h2>
     ${meal ? `
-      ${nutritionLabel(meal)}
+      ${meal.out ? `<div class="label" role="group" aria-label="Estimate for this meal"><p class="label__calories"><span>Calories</span><span>${formatNumber(meal.kcal)}</span></p><div class="rule rule--medium"></div><p class="label__row"><span><strong>Protein</strong> about ${meal.protein} g</span></p></div>` : nutritionLabel(meal)}
       ${recipeHtml(meal)}` : ''}
     <div class="sheet__actions">
       ${row.entry ? `
@@ -2151,7 +2701,7 @@ function openMealSheet(date, slot) {
         <button type="button" class="btn btn--wide" data-action="toggle-meal" data-date="${date}" data-slot="${slot}">Remove from the log</button>` : `
         <button type="button" class="btn btn--primary btn--wide" data-action="toggle-meal" data-date="${date}" data-slot="${slot}">Log this meal</button>
         <button type="button" class="btn btn--wide" data-action="open-swap" data-date="${date}" data-slot="${slot}">Swap for something else</button>`}
-      ${meal ? `<button type="button" class="btn btn--wide" data-action="edit-meal" data-meal="${esc(meal.id)}">Change this meal&rsquo;s recipe</button>` : ''}
+      ${meal && !meal.out ? (meal.parts || [meal]).map((part) => `<button type="button" class="btn btn--wide" data-action="edit-meal" data-meal="${esc(part.id)}">${isShake(part) && part.numbersOnly ? 'Change the shake&rsquo;s label numbers' : meal.parts ? 'Change the recipe of the food' : 'Change this meal&rsquo;s recipe'}</button>`).join('') : ''}
     </div>`);
 }
 
@@ -2163,7 +2713,10 @@ function openSwapSheet(date, slot, { keepScope = false } = {}) {
   if (!row) return;
   const snack = isSnackSlot(slot);
   if (!keepScope) swapScope = 'day';
-  let options = mealsForSlot(librarySlot(slot));
+  // "Every other Tuesday" changes the menu, which only a plain menu meal follows.
+  const canRepeat = !snack && row.kind === 'menu';
+  if (!canRepeat) swapScope = 'day';
+  let options = [...mealsForSlot(librarySlot(slot)), ...(swapScope === 'every' ? [] : mealsForSlot('shake'))];
   let intro = `Pick a different ${lower(row.label)} for ${date === todayStr() ? 'today' : formatDay(date)}. Your snack adjusts to fit the calories left.`;
   if (snack) {
     // Rank snacks by how well they fit what the meals leave over.
@@ -2172,17 +2725,17 @@ function openSwapSheet(date, slot, { keepScope = false } = {}) {
     options = [...options].sort((a, b) => Math.abs(a.kcal - budget) - Math.abs(b.kcal - budget));
     intro = `About ${formatNumber(budget)} kcal fits ${date === todayStr() ? 'today' : `on ${formatDay(date)}`}. The closest matches are first.`;
   }
-  const currentId = row.meal ? row.meal.id : 'none';
+  const currentId = row.meal ? (shakeIn(row.meal) || row.meal).id : 'none';
 
   const weekday = DAY_NAMES[weekdayIndex(date)];
   openSheet(`
     <h2 class="sheet__title">Swap ${esc(lower(row.label))}</h2>
-    ${snack ? '' : `
+    ${!canRepeat ? '' : `
       <div class="segmented" role="radiogroup" aria-label="Which days to change">
         <button type="button" role="radio" aria-checked="${swapScope === 'day'}" data-action="swap-scope" data-scope="day" data-date="${date}" data-slot="${slot}" data-key="scope-day">${date === todayStr() ? 'Just today' : `Just ${esc(formatDay(date))}`}</button>
         <button type="button" role="radio" aria-checked="${swapScope === 'every'}" data-action="swap-scope" data-scope="every" data-date="${date}" data-slot="${slot}" data-key="scope-every">Every other ${weekday}</button>
       </div>`}
-    <p>${esc(swapScope === 'every' && !snack ? `Changes the two-week menu, so every other ${weekday} gets it, starting ${date === todayStr() ? 'today' : formatDay(date)}.` : intro)}</p>
+    <p>${esc(swapScope === 'every' && canRepeat ? `Changes the two-week menu, so every other ${weekday} gets it, starting ${date === todayStr() ? 'today' : formatDay(date)}.` : intro)}</p>
     <ul class="options">
       ${options.map((meal) => `
         <li>
@@ -2348,7 +2901,7 @@ const actions = {
   'choose-swap': (el) => {
     const { date, slot, meal } = el.dataset;
     const chosen = meal === 'none' ? null : mealById(meal);
-    if (swapScope === 'every' && MAIN_SLOTS.includes(slot) && chosen) {
+    if (swapScope === 'every' && MAIN_SLOTS.includes(slot) && chosen && chosen.slot === slot) {
       const index = rotationIndex(date);
       store.batch(() => {
         store.setMenu(index, slot, meal === BASE_ROTATION[index][slot] ? null : meal);
@@ -2454,9 +3007,81 @@ const actions = {
 
   // ---- settings: meals
   'view-meal': (el) => openMealInfo(el.dataset.meal),
-  'new-meal': () => {
-    draft = startDraft(null);
+  'new-meal': (el) => {
+    draft = startDraft(null, el.dataset.slot === 'shake' ? 'shake' : 'dinner');
     openMealEditor();
+  },
+
+  // ---- shakes
+  'set-shakes': (el) => {
+    const perDay = Number(el.dataset.n);
+    store.setShakes({ perDay });
+    toast(perDay ? `${perDay} ${perDay === 1 ? 'shake' : 'shakes'} a day from now on` : 'No shakes in the plan');
+  },
+  'choose-shake': (el) => {
+    const meal = mealById(el.dataset.meal);
+    if (!isShake(meal)) return;
+    store.setShakes({ id: meal.id });
+    toast(`${meal.name} is your shake`);
+  },
+
+  // ---- plan your week
+  'week-shakes': (el) => {
+    const { monday } = el.dataset;
+    const n = Number(el.dataset.n);
+    const usual = shakesPerDay();
+    editWeek(monday, (wishes) => {
+      const counts = wishes.shakes || Array(7).fill(null);
+      for (let d = firstOpenDay(monday); d < 7; d += 1) counts[d] = n === usual ? null : n;
+      wishes.shakes = counts;
+    });
+    toast(n ? `${n} ${n === 1 ? 'shake' : 'shakes'} a day ${lower(weekLabel(monday))}` : `No shakes ${lower(weekLabel(monday))}`);
+  },
+  'open-want': (el) => openWantSheet(el.dataset.monday),
+  'week-want': (el) => {
+    const { monday } = el.dataset;
+    const meal = mealById(el.dataset.meal);
+    const asked = meal ? (weekWishes(monday) || emptyWishes()).want.find((want) => want.id === meal.id) : null;
+    closeSheet();
+    if (asked) {
+      toast(`${meal.name} is already on ${DAY_NAMES[asked.day]}`);
+      return;
+    }
+    const day = meal ? placeWant(monday, meal.id, firstOpenDay(monday)) : null;
+    if (day === null) {
+      toast(`No ${meal ? lower(SLOT_LABELS[meal.slot]) : 'day'} is free for it ${lower(weekLabel(monday))}`);
+      return;
+    }
+    editWeek(monday, (wishes) => {
+      wishes.want.push({ id: meal.id, day });
+      wishes.skip = wishes.skip.filter((id) => id !== meal.id);
+    });
+    toast(`${meal.name} is on ${DAY_NAMES[day]}`);
+  },
+  'week-unwant': (el) => editWeek(el.dataset.monday, (wishes) => {
+    wishes.want.splice(Number(el.dataset.index), 1);
+  }),
+  'open-skip': (el) => openSkipSheet(el.dataset.monday),
+  'week-skip': (el) => {
+    const meal = mealById(el.dataset.meal);
+    closeSheet();
+    if (!meal) return;
+    editWeek(el.dataset.monday, (wishes) => {
+      if (!wishes.skip.includes(meal.id)) wishes.skip.push(meal.id);
+      wishes.want = wishes.want.filter((want) => want.id !== meal.id);
+    });
+    toast(`${meal.name} is left out ${lower(weekLabel(el.dataset.monday))}`);
+  },
+  'week-unskip': (el) => editWeek(el.dataset.monday, (wishes) => {
+    wishes.skip = wishes.skip.filter((id) => id !== el.dataset.meal);
+  }),
+  'open-out': (el) => openOutSheet(el.dataset.monday),
+  'week-unout': (el) => editWeek(el.dataset.monday, (wishes) => {
+    wishes.out = wishes.out.filter((out) => !(out.day === Number(el.dataset.day) && out.slot === el.dataset.slot));
+  }),
+  'week-clear': (el) => {
+    store.setWeek(el.dataset.monday, null);
+    toast(`${weekLabel(el.dataset.monday)} is back to the menu`);
   },
   'edit-meal': (el) => {
     if (!mealById(el.dataset.meal)) return;
@@ -2761,12 +3386,14 @@ const forms = {
     const base = d.id ? baseMeal(d.id) : null;
     let saved;
     if (base) {
-      const same = name === base.name && d.method.trim() === base.method && JSON.stringify(items) === JSON.stringify(base.items);
-      if (same) {
+      const sameNumbers = base.numbersOnly
+        ? ['kcal', 'protein', 'carbs', 'fat'].every((key) => facts[key] === base[key])
+        : JSON.stringify(items) === JSON.stringify(base.items);
+      if (name === base.name && d.method.trim() === base.method && sameNumbers) {
         store.resetMeal(d.id);
         saved = d.id;
       } else {
-        saved = store.saveMeal(d.id, { name, items, method: d.method });
+        saved = store.saveMeal(d.id, base.numbersOnly ? { name, facts, method: d.method } : { name, items, method: d.method });
       }
     } else if (d.id) {
       saved = store.saveMeal(d.id, { name, slot: d.slot, items, facts, method: d.method });
@@ -2780,6 +3407,26 @@ const forms = {
     draft = null;
     closeSheet();
     toast(d.id ? `Saved ${name}` : `Added ${name}`);
+  },
+
+  'week-out': (form) => {
+    const data = Object.fromEntries(new FormData(form));
+    const { monday } = form.dataset;
+    const day = Number(data.day);
+    const slot = String(data.slot || '');
+    const typed = String(data.kcal || '').trim();
+    const kcal = typed === '' ? Number(data.size) : Math.round(Number(typed));
+    let problem = null;
+    if (!(Number.isInteger(day) && day >= firstOpenDay(monday) && day <= 6) || !MAIN_SLOTS.includes(slot)) problem = 'Pick the day and the meal.';
+    else if (!(kcal >= OUT_KCAL_MIN && kcal <= OUT_KCAL_MAX)) problem = `Enter the calories, from ${formatNumber(OUT_KCAL_MIN)} to ${formatNumber(OUT_KCAL_MAX)}, or leave them empty to use the size above.`;
+    showError(form, problem);
+    if (problem) return;
+    editWeek(monday, (wishes) => {
+      wishes.out = wishes.out.filter((out) => !(out.day === day && out.slot === slot));
+      wishes.out.push({ day, slot, kcal });
+    });
+    closeSheet();
+    toast(`${DAY_NAMES[day]} ${lower(SLOT_LABELS[slot])} is out, about ${formatNumber(kcal)} kcal`);
   },
 
   connect: async (form) => {
@@ -2929,6 +3576,21 @@ const changes = {
     store.setGrocery({ store: select.value });
   },
   'grocery-days': (select) => store.setGrocery({ days: Number(select.value) }),
+
+  // ---- plan your week
+  'week-day-shakes': (select) => {
+    const n = Number(select.value);
+    const usual = shakesPerDay();
+    editWeek(select.dataset.monday, (wishes) => {
+      const counts = wishes.shakes || Array(7).fill(null);
+      counts[Number(select.dataset.day)] = n === usual ? null : n;
+      wishes.shakes = counts;
+    });
+  },
+  'week-want-day': (select) => editWeek(select.dataset.monday, (wishes) => {
+    const want = wishes.want[Number(select.dataset.index)];
+    if (want) want.day = Number(select.value);
+  }),
   'grocery-servings': (select) => store.setGrocery({ servings: Number(select.value) }),
 };
 
@@ -2965,7 +3627,12 @@ const inputs = {
     refreshDraft();
   },
   'draft-slot': (el) => {
-    if (SLOTS.includes(el.value)) draft.slot = el.value;
+    if (!SLOTS.includes(el.value)) return;
+    draft.slot = el.value;
+    if (draft.slot === 'shake' && draft.mode === 'items' && !draft.items.length) {
+      draft.mode = 'facts'; // a shake is usually label numbers
+      openMealEditor({ keepScroll: true });
+    }
   },
   'food-search': (el) => filterFoods(el.value),
 };
