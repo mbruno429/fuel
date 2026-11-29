@@ -154,6 +154,8 @@ node tools/check-plan.mjs 1600   # the same at another calorie target
 node --test                      # the logic tests
 ```
 
+**Foods left out.** No meal uses pasta or noodles, protein powder, bananas, coleslaw, egg whites, feta or parmesan: rice, Greek yogurt, berries, deli turkey and mozzarella take their places. `node --test` fails if one comes back.
+
 **Allergens.** The plan contains no peanuts or tree nuts, and both the check script and the tests fail if a nut appears in a food, an ingredient line, a meal name, a method or the grocery price list. The list of words that count as a nut is in `js/allergens.js`. In the app, a meal you name or describe with one of those words gets a warning, and saving it takes a second tap. The hummus and the sesame oil contain sesame, and a few recipes use chia seeds. Packaged foods can carry nut warnings whatever the recipe says, so read the labels on shakes, protein powder, oats, bread, tortillas, hummus, seasoning mixes and sauces.
 
 ## How the numbers are worked out

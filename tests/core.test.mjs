@@ -142,6 +142,14 @@ test('no peanuts or tree nuts anywhere in the plan', () => {
   assert.ok(!nutWords.test('fried in a nonstick pan with nutmeg and pineapple'));
 });
 
+test('no meal has noodles, protein powder, bananas, coleslaw, egg whites, feta or parmesan', () => {
+  const avoided = ['pasta_ww_dry', 'whey', 'banana', 'cabbage', 'egg_whites', 'feta', 'parmesan'];
+  for (const meal of MEALS) {
+    for (const food of avoided) assert.ok(!meal.items.some(([f]) => f === food), `${meal.id} uses ${food}`);
+    assert.ok(!/noodle|pasta|spaghetti|protein powder|whey|banana|coleslaw|slaw|egg white|feta|parmesan cheese|grated parmesan/i.test(`${meal.name} ${meal.method} ${meal.items.map(([, , how]) => how).join(' ')}`), `${meal.id} mentions one`);
+  }
+});
+
 test('every meal is well formed and every rotation day points at real meals', () => {
   const ids = new Set();
   for (const meal of MEALS) {

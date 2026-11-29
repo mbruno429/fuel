@@ -199,9 +199,9 @@ test('needs add up the planned meals and convert to what you buy', () => {
   near(byItem.get('salmon').grams, 170); // 6 oz fillet, bought as is
   near(byItem.get('ground-turkey').grams, 142);
   near(byItem.get('black-beans').grams, 115 * 1.67); // drained beans need more can
-  near(byItem.get('brown-rice').grams, 100 * 0.34); // cooked rice needs less dry rice
+  near(byItem.get('white-rice').grams, 95 * 0.36); // cooked rice needs less dry rice
   near(byItem.get('broccoli').grams, 200 * 1.15); // florets from crowns
-  assert.equal(byItem.get('brown-rice').planGrams, 100);
+  assert.equal(byItem.get('white-rice').planGrams, 95);
   assert.deepEqual(byItem.get('salmon').uses.map((use) => [use.date, use.slot, use.mealId, use.grams]), [[DAY_ONE, 'dinner', 'd-salmon', 170]]);
 
   // Dinner for four multiplies the dinner, and only the dinner.
@@ -218,7 +218,7 @@ test('needs add up the planned meals and convert to what you buy', () => {
   const swapped = periodMeals({ start: DAY_ONE, days: 1, kcalFor: () => 1800, swaps: { [DAY_ONE]: { dinner: 'd-cod' } } });
   const afterSwap = itemNeeds(catalog, foodNeeds(swapped)).byItem;
   assert.equal(afterSwap.has('salmon'), false);
-  near(afterSwap.get('cod').grams, 200);
+  near(afterSwap.get('cod').grams, 227);
 
   // Cooked and raw chicken are one thing to buy.
   const chicken = itemNeeds(catalog, new Map([['chicken_raw', { grams: 180, uses: [] }], ['chicken_cooked', { grams: 140, uses: [] }]])).byItem;
@@ -308,18 +308,18 @@ test('packages round up, with a little tolerance; loose food goes by the quarter
 test('a price you record beats the typical price, at that store only', () => {
   const offers = [{ id: 'p1', item: 'greek-yogurt', store: 'walmart', brand: '', unit: 'oz', size: 32, price: 3.98, date: DAY_ONE }];
   const atWalmart = line(groceryList({ ...base, offers }), 'greek-yogurt');
-  assert.equal(atWalmart.cents, 398);
+  assert.equal(atWalmart.cents, 796);
   assert.equal(atWalmart.basis, 'recorded');
   assert.equal(atWalmart.estimate, false);
   assert.equal(atWalmart.brand, '');
 
   const atTarget = line(groceryList({ ...base, offers, storeId: 'target' }), 'greek-yogurt');
-  assert.equal(atTarget.cents, 479);
+  assert.equal(atTarget.cents, 958);
   assert.equal(atTarget.basis, 'typical');
 
   // Recording the store's brand by name is the same as leaving the brand empty.
   const named = [{ ...offers[0], brand: 'great  VALUE', price: 5.25 }];
-  assert.equal(line(groceryList({ ...base, offers: named }), 'greek-yogurt').cents, 525);
+  assert.equal(line(groceryList({ ...base, offers: named }), 'greek-yogurt').cents, 1050);
   assert.equal(line(groceryList({ ...base, offers: named }), 'greek-yogurt').basis, 'recorded');
   assert.equal(line(groceryList({ ...base, offers: named }), 'greek-yogurt').brand, 'great VALUE'); // shown as typed
 
@@ -340,34 +340,34 @@ test('brand choices', () => {
   const yogurt = (extra) => line(groceryList({ ...base, offers: [fage], ...extra }), 'greek-yogurt');
 
   // No choice: the lowest cost wins, and the dearer brand loses.
-  assert.equal(yogurt().cents, 479);
+  assert.equal(yogurt().cents, 958);
   assert.equal(yogurt().preferred, false);
   assert.equal(yogurt().cheaper, null);
 
   // Choosing the brand buys it, and notes what the cheapest would save.
   const chosen = yogurt({ prefs: { 'greek-yogurt': { brand: 'fage' } } });
-  assert.equal(chosen.cents, 699);
+  assert.equal(chosen.cents, 1398);
   assert.equal(chosen.brand, 'Fage');
   assert.equal(chosen.basis, 'recorded');
   assert.equal(chosen.preferred, true);
-  assert.deepEqual([chosen.cheaper.saving, chosen.cheaper.brand, chosen.cheaper.cents], [220, '', 479]);
+  assert.deepEqual([chosen.cheaper.saving, chosen.cheaper.brand, chosen.cheaper.cents], [440, '', 958]);
 
   // At a store with no price for the brand, its price elsewhere stands in.
   const elsewhere = yogurt({ prefs: { 'greek-yogurt': { brand: 'Fage' } }, storeId: 'target' });
-  assert.equal(elsewhere.cents, 699);
+  assert.equal(elsewhere.cents, 1398);
   assert.equal(elsewhere.basis, 'elsewhere');
   assert.equal(elsewhere.estimate, true);
 
   // A brand with no price anywhere is costed at the typical price, under its own name.
   const unpriced = yogurt({ prefs: { 'greek-yogurt': { brand: 'Chobani' } } });
-  assert.equal(unpriced.cents, 479);
+  assert.equal(unpriced.cents, 958);
   assert.equal(unpriced.brand, 'Chobani');
   assert.equal(unpriced.basis, 'guess');
   assert.equal(unpriced.cheaper, null);
 
   // "Store brand" follows the store. Naming the store's brand means the same thing.
   const own = yogurt({ prefs: { 'greek-yogurt': { brand: STORE_BRAND } } });
-  assert.deepEqual([own.cents, own.basis, own.preferred, own.brand], [479, 'typical', true, '']);
+  assert.deepEqual([own.cents, own.basis, own.preferred, own.brand], [958, 'typical', true, '']);
   assert.equal(yogurt({ prefs: { 'greek-yogurt': { brand: STORE_BRAND } }, storeId: 'whole-foods' }).basis, 'typical');
   assert.equal(yogurt({ prefs: { 'greek-yogurt': { brand: 'Great Value' } } }).basis, 'typical');
   // At Target, "Great Value" is just a brand with no price there.
@@ -375,7 +375,7 @@ test('brand choices', () => {
   // With the store's own product recorded dearer than Fage, "store brand" still buys the store's own.
   const dearOwn = { id: 'p2', item: 'greek-yogurt', store: 'walmart', brand: '', unit: 'oz', size: 32, price: 7.5 };
   const ownDear = line(groceryList({ ...base, offers: [fage, dearOwn], prefs: { 'greek-yogurt': { brand: STORE_BRAND } } }), 'greek-yogurt');
-  assert.deepEqual([ownDear.cents, ownDear.basis, ownDear.cheaper.brand, ownDear.cheaper.saving], [750, 'recorded', 'Fage', 51]);
+  assert.deepEqual([ownDear.cents, ownDear.basis, ownDear.cheaper.brand, ownDear.cheaper.saving], [1500, 'recorded', 'Fage', 102]);
 
   // A name that mentions a nut is flagged, whatever the item.
   const almond = groceryList({ ...base, prefs: { milk: { brand: 'Almond Breeze' } } });
@@ -418,7 +418,7 @@ test('the same inputs always give the same list, in any order they arrive', () =
 
   // Two offers tied on cost: the lower unit price, then the name, decides. Never the order.
   const tied = line(groceryList({ ...base, offers: offers.slice(0, 2), prefs: {} }), 'greek-yogurt');
-  assert.deepEqual([tied.brand, tied.cents], ['', 479]); // the typical price is cheaper than either
+  assert.deepEqual([tied.brand, tied.cents], ['', 958]); // the typical price is cheaper than either
   const noTypical = [
     { id: 'x', item: 'greek-yogurt', store: 'walmart', brand: '', unit: 'oz', size: 32, price: 6.99 },
     ...offers.slice(0, 2),
@@ -453,47 +453,47 @@ test('ticked items stay on the list that day and count as stock from the next', 
   const nextWeek = groceryList({ ...base, start: addDays(DAY_ONE, 7), lots });
   assert.ok(line(nextWeek, 'chicken-breast'));
   assert.ok(line(nextWeek, 'spinach'));
-  for (const id of ['whey', 'oats', 'olive-oil', 'honey', 'brown-rice']) {
+  for (const id of ['oats', 'olive-oil', 'honey', 'white-rice', 'chia']) {
     assert.ok(nextWeek.atHome.some((h) => h.id === id), `${id} is still at home`);
     assert.equal(line(nextWeek, id), undefined);
   }
-  assert.ok(nextWeek.totalCents < first.totalCents * 0.75, 'the second week costs clearly less than the first');
-  assert.ok(nextWeek.keepsCents < first.keepsCents / 3);
+  assert.ok(nextWeek.totalCents < first.totalCents * 0.8, 'the second week costs clearly less than the first');
+  assert.ok(nextWeek.keepsCents < first.keepsCents * 0.4, 'most food that keeps is not bought again');
 
   // Nothing bought: the second week is as dear as the first was.
   assert.ok(groceryList({ ...base, start: addDays(DAY_ONE, 7) }).totalCents > nextWeek.totalCents);
 });
 
 test('stock is what was bought less what the planned meals have used', () => {
-  // A 2 lb tub of whey bought on day one, then watched for three weeks.
-  const tub = { id: 'w', item: 'whey', date: DAY_ONE, grams: 907, until: null, home: false, skip: [] };
+  // A 42 oz canister of oats bought on day one, then watched for three weeks.
+  const tub = { id: 'w', item: 'oats', date: DAY_ONE, grams: 1190, until: null, home: false, skip: [] };
   const usedBy = (date) => periodMeals({ start: DAY_ONE, days: Math.max(0, Math.round((Date.parse(date) - Date.parse(DAY_ONE)) / 86400000)), kcalFor: () => 1800 })
-    .flatMap(({ meal }) => meal.items).filter(([food]) => food === 'whey').reduce((sum, [, grams]) => sum + grams, 0);
+    .flatMap(({ meal }) => meal.items).filter(([food]) => food === 'oats').reduce((sum, [, grams]) => sum + grams, 0);
   for (const days of [1, 7, 14, 21]) {
     const date = addDays(DAY_ONE, days);
     const stock = stockAt({ ...base, start: date, lots: [tub] });
-    const expected = 907 - usedBy(date);
+    const expected = 1190 - usedBy(date);
     assert.ok(expected > 0);
-    near(stock.get('whey').reduce((sum, lot) => sum + lot.grams, 0), expected);
+    near(stock.get('oats').reduce((sum, lot) => sum + lot.grams, 0), expected);
   }
   // On the day it was ticked it is still in the cart, not on the shelf.
   assert.equal(stockAt({ ...base, lots: [tub] }).size, 0);
   // Marked as at home instead, it counts at once.
-  near(stockAt({ ...base, lots: [{ ...tub, home: true }] }).get('whey')[0].grams, 907);
+  near(stockAt({ ...base, lots: [{ ...tub, home: true }] }).get('oats')[0].grams, 1190);
   // A purchase dated in the future, or of something unknown, is ignored.
   assert.equal(stockAt({ ...base, lots: [{ ...tub, date: addDays(DAY_ONE, 3) }] }).size, 0);
   assert.equal(stockAt({ ...base, start: addDays(DAY_ONE, 3), lots: [{ ...tub, item: 'unicorn' }, { ...tub, grams: -5 }, { ...tub, date: 'someday' }] }).size, 0);
 
   // Meals already eaten when it was bought did not come out of it.
-  const monday = '2026-11-30'; // breakfast is overnight oats, 30 g of whey
+  const monday = '2026-11-30'; // breakfast is overnight oats, 40 g of oats
   assert.equal(planForDate(monday, 1800).slots[0].meal.id, 'b-oats');
-  const dayUse = periodMeals({ start: monday, days: 1, kcalFor: () => 1800 }).flatMap(({ slot, meal }) => meal.items.filter(([food]) => food === 'whey').map(([, grams]) => [slot, grams]));
+  const dayUse = periodMeals({ start: monday, days: 1, kcalFor: () => 1800 }).flatMap(({ slot, meal }) => meal.items.filter(([food]) => food === 'oats').map(([, grams]) => [slot, grams]));
   const all = dayUse.reduce((sum, [, grams]) => sum + grams, 0);
   const afterBreakfast = dayUse.filter(([slot]) => slot !== 'breakfast').reduce((sum, [, grams]) => sum + grams, 0);
   assert.ok(all > afterBreakfast);
   const next = addDays(monday, 1);
-  near(stockAt({ ...base, start: next, lots: [{ ...tub, date: monday }] }).get('whey')[0].grams, 907 - all);
-  near(stockAt({ ...base, start: next, lots: [{ ...tub, date: monday, skip: ['breakfast'] }] }).get('whey')[0].grams, 907 - afterBreakfast);
+  near(stockAt({ ...base, start: next, lots: [{ ...tub, date: monday }] }).get('oats')[0].grams, 1190 - all);
+  near(stockAt({ ...base, start: next, lots: [{ ...tub, date: monday, skip: ['breakfast'] }] }).get('oats')[0].grams, 1190 - afterBreakfast);
 
   // Fresh food stops counting after the days it was bought for.
   const chicken = { id: 'c', item: 'chicken-breast', date: DAY_ONE, grams: 2000, until: addDays(DAY_ONE, 6), home: false, skip: [] };
@@ -566,7 +566,7 @@ test('over budget: cheaper brands first, largest saving first, never one marked 
   const prefs = { 'greek-yogurt': { brand: 'Fage' }, 'olive-oil': { brand: 'Bertolli' }, oats: { brand: 'Quaker' } };
   const input = { ...base, offers, prefs };
   const total = groceryList(input).totalCents;
-  assert.equal(total, groceryList(base).totalCents + 220 + 600 + 10);
+  assert.equal(total, groceryList(base).totalCents + 440 + 600 + 10);
 
   // $5 over: the olive oil alone (saves $6.00) closes it.
   const one = fitBudget({ ...input, budget: (total - 500) / 100 });
@@ -577,14 +577,14 @@ test('over budget: cheaper brands first, largest saving first, never one marked 
 
   // $7 over: the oil, then the yogurt. The 10 cent saving on oats is never worth suggesting.
   const two = fitBudget({ ...input, budget: (total - 700) / 100 });
-  assert.deepEqual(two.moves.map((m) => [m.itemId, m.saving]), [['olive-oil', 600], ['greek-yogurt', 220]]);
+  assert.deepEqual(two.moves.map((m) => [m.itemId, m.saving]), [['olive-oil', 600], ['greek-yogurt', 440]]);
   assert.equal(two.status, 'fits');
-  assert.equal(two.afterCents, total - 820);
+  assert.equal(two.afterCents, total - 1040);
   assert.equal(groceryList(applied(input, two.moves)).totalCents, two.afterCents);
 
-  // $8.25 over: both brands are not enough. The oats would add 10 cents, which is
+  // $11 over: both brands are not enough. The oats would add 10 cents, which is
   // under the 25 cent floor, so the oats are left alone and meals make up the rest.
-  const three = fitBudget({ ...input, budget: (total - 825) / 100 });
+  const three = fitBudget({ ...input, budget: (total - 1100) / 100 });
   assert.deepEqual(three.moves.slice(0, 2).map((m) => m.itemId), ['olive-oil', 'greek-yogurt']);
   assert.ok(three.moves.length > 2);
   assert.ok(three.moves.slice(2).every((m) => m.kind === 'meal'));
@@ -698,14 +698,14 @@ test('once shopping has started, what is in the cart is left alone', () => {
   const shopping = fitBudget({ ...input, lots: [tick(oil)], budget: 100 });
   assert.equal(shopping.shopping, true);
   assert.equal(shopping.list.totalCents, before.totalCents, 'the ticked item still counts toward the checkout');
-  assert.deepEqual(shopping.moves, [{ kind: 'brand', itemId: 'greek-yogurt', name: 'Greek yogurt, nonfat plain', from: 'Fage', to: '', saving: 220 }]);
+  assert.deepEqual(shopping.moves, [{ kind: 'brand', itemId: 'greek-yogurt', name: 'Greek yogurt, nonfat plain', from: 'Fage', to: '', saving: 440 }]);
   assert.equal(shopping.status, 'short');
-  assert.equal(shopping.afterCents, before.totalCents - 220);
+  assert.equal(shopping.afterCents, before.totalCents - 440);
 
   // The shared text is what is still to buy.
   const text = listAsText(shopping.list);
   assert.ok(!text.includes('Olive oil'));
-  assert.ok(text.includes('- Greek yogurt, nonfat plain: 32 oz, Fage'));
+  assert.ok(text.includes('- Greek yogurt, nonfat plain: 2 × 32 oz, Fage'));
   assert.ok(text.split('\n')[1] === `Walmart, about ${formatMoney(before.totalCents - oil.cents)}`);
   const allTicked = groceryList({ ...input, lots: before.lines.map(tick) });
   assert.equal(listAsText(allTicked).split('\n')[1], 'Walmart. Everything is in the cart or at home.');
@@ -756,10 +756,11 @@ test('the list as text', () => {
   assert.ok(/^Walmart, about \$\d+\.\d\d$/.test(lines[1]), lines[1]);
   assert.ok(lines.includes('PRODUCE') && lines.includes('PANTRY'));
   assert.ok(lines.includes('- Salmon fillet: ½ lb'));
-  assert.ok(lines.includes('- Greek yogurt, nonfat plain: 32 oz tub'));
-  assert.ok(lines.includes('- Whey protein powder: 2 lb tub (check the label)'));
-  const branded = listAsText(groceryList({ ...base, prefs: { whey: { brand: 'Optimum' } } })).split('\n');
-  assert.ok(branded.includes('- Whey protein powder: 2 lb tub, Optimum (check the label)'));
+  assert.ok(lines.includes('- Greek yogurt, nonfat plain: 2 × 32 oz tub'));
+  assert.ok(lines.includes('- Rolled oats: 42 oz canister (check the label)'));
+  assert.ok(!text.includes('Whey'), 'no protein powder');
+  const branded = listAsText(groceryList({ ...base, prefs: { oats: { brand: 'Quaker' } } })).split('\n');
+  assert.ok(branded.includes('- Rolled oats: 42 oz canister, Quaker (check the label)'));
   assert.ok(lines[lines.length - 1].startsWith('Seasonings the recipes use: garlic'));
 });
 
@@ -772,7 +773,7 @@ test('stores you add sit after the ones in the price list', () => {
   const list = groceryList({ ...base, customStores: custom, storeId: 'my-corner' });
   assert.equal(list.store.name, 'Corner Market');
   assert.equal(list.store.brand, ''); // a store with no brand of its own
-  assert.equal(line(list, 'greek-yogurt').cents, 479);
+  assert.equal(line(list, 'greek-yogurt').cents, 958);
 });
 
 test('saved grocery choices survive a round trip and junk is dropped', () => {

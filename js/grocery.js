@@ -485,17 +485,23 @@ function shortfalls(days, opening) {
   const out = new Map();
   for (const { date, byItem } of days) {
     for (const [id, need] of byItem) {
-      const entry = out.get(id) || { need: 0, planNeed: 0, buy: 0, from: null, left: 0, uses: [] };
+      const entry = out.get(id) || { need: 0, planNeed: 0, buy: 0, from: null, firstShort: null, left: 0, uses: [] };
       const missing = draw(stock, id, date, need.grams);
       entry.need += need.grams;
       entry.planNeed += need.planGrams;
       entry.uses.push(...need.uses);
       if (missing > 1e-6) {
         entry.buy += missing;
-        if (!entry.from) entry.from = date;
+        if (!entry.firstShort) entry.firstShort = date;
+        // A few grams short, within what a package may fall short anyway, is not running out.
+        if (!entry.from && missing > need.grams * SHORT_OK) entry.from = date;
       }
       out.set(id, entry);
     }
+  }
+  for (const entry of out.values()) {
+    if (!entry.from) entry.from = entry.firstShort;
+    delete entry.firstShort;
   }
   for (const [id, entry] of out) entry.left = (stock.get(id) || []).reduce((sum, lot) => sum + lot.grams, 0);
   return out;

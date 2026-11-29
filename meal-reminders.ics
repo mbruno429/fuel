@@ -7,26 +7,26 @@ X-WR-CALNAME:Meal plan
 X-WR-CALDESC:Meal reminders from Fuel.
 BEGIN:VEVENT
 UID:fuel-00-breakfast@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261207T073000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
-SUMMARY:Breakfast: Protein overnight oats
-DESCRIPTION:About 420 kcal and 37 g protein.\n\n- ½ cup rolled oats\n- 1 s
- coop whey protein\n- ¾ cup 1% milk\n- 1 tsp chia seeds\n- ½ medium banan
- a\, sliced\n\nStir the oats\, protein powder\, milk and chia together in a
-  jar. Refrigerate overnight. Top with the banana.\n\nLog it in Fuel after 
- you eat.
+SUMMARY:Breakfast: Greek yogurt overnight oats with blueberries
+DESCRIPTION:About 400 kcal and 34 g protein.\n\n- ½ cup rolled oats\n- 1 c
+ up nonfat plain Greek yogurt\n- ½ cup 1% milk\n- 1 tsp chia seeds\n- ½ c
+ up blueberries\n\nStir the oats\, yogurt\, milk and chia together in a jar
+ . Refrigerate overnight. Top with the blueberries.\n\nLog it in Fuel after
+  you eat.
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Breakfast: Protein overnight oats
+DESCRIPTION:Breakfast: Greek yogurt overnight oats with blueberries
 TRIGGER:PT0S
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-00-lunch@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261207T120000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
@@ -46,25 +46,25 @@ END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-00-snack@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261207T153000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
-SUMMARY:Snack: Yogurt parfait with oats
-DESCRIPTION:About 305 kcal and 29 g protein.\n\n- 1 cup nonfat plain Greek 
- yogurt\n- ⅔ cup blueberries\n- ⅓ cup rolled oats\n\nLayer in a bowl or
-  jar. Toast the oats in a dry pan first if you like them crunchy.\n\nLog i
- t in Fuel after you eat.
+SUMMARY:Snack: Loaded yogurt bowl with berries and oats
+DESCRIPTION:About 350 kcal and 31 g protein.\n\n- 1 cup nonfat plain Greek 
+ yogurt\n- ½ cup blueberries\n- ½ cup blackberries\n- ⅓ cup rolled oats
+ \n- ½ tbsp chia seeds\n\nTop the yogurt with the berries\, oats and chia.
+ \n\nLog it in Fuel after you eat.
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Snack: Yogurt parfait with oats
+DESCRIPTION:Snack: Loaded yogurt bowl with berries and oats
 TRIGGER:PT0S
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-00-dinner@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261207T183000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
@@ -83,62 +83,63 @@ END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-01-breakfast@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261208T073000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
-SUMMARY:Breakfast: Veggie egg scramble with toast
-DESCRIPTION:About 405 kcal and 37 g protein.\n\n- 2 large eggs\n- ⅔ cup l
- iquid egg whites\n- 2 cups spinach\n- ⅓ bell pepper\, diced\n- 1 tsp oli
- ve oil\n- 1 slice whole-wheat toast\n- ⅔ cup strawberries\n\nSoften the 
- pepper in the oil\, wilt the spinach\, then scramble in the eggs and white
- s. Serve with the toast and berries.\n\nLog it in Fuel after you eat.
+SUMMARY:Breakfast: Veggie egg and turkey scramble with toast
+DESCRIPTION:About 405 kcal and 35 g protein.\n\n- 2 large eggs\n- 3 oz deli
+  turkey breast\, chopped\n- 2 cups spinach\n- ⅓ bell pepper\, diced\n- 1
+  tsp olive oil\n- 1 slice whole-wheat toast\n- ⅔ cup strawberries\n\nSof
+ ten the pepper in the oil\, wilt the spinach\, then add the turkey and scr
+ amble in the eggs. Serve with the toast and berries.\n\nLog it in Fuel aft
+ er you eat.
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Breakfast: Veggie egg scramble with toast
+DESCRIPTION:Breakfast: Veggie egg and turkey scramble with toast
 TRIGGER:PT0S
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-01-lunch@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261208T120000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
-SUMMARY:Lunch: Greek chicken salad
-DESCRIPTION:About 520 kcal and 55 g protein.\n\n- 5 oz cooked chicken breas
+SUMMARY:Lunch: Mediterranean chicken salad
+DESCRIPTION:About 515 kcal and 58 g protein.\n\n- 5 oz cooked chicken breas
  t\, sliced\n- 2½ cups chopped romaine\n- ½ small cucumber\, chopped\n- 1
-  small tomato\, chopped\n- 1 oz crumbled feta (3 tbsp)\n- ⅓ cup chickpea
- s\, rinsed\n- 2 tsp olive oil\n\nToss everything with the oil\, a squeeze 
- of lemon\, oregano\, salt and pepper.\n\nLog it in Fuel after you eat.
+  small tomato\, chopped\n- 1 oz fresh mozzarella\, cubed\n- ⅓ cup chickp
+ eas\, rinsed\n- 2 tsp olive oil\n\nToss everything with the oil\, a squeez
+ e of lemon\, oregano\, salt and pepper.\n\nLog it in Fuel after you eat.
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Lunch: Greek chicken salad
+DESCRIPTION:Lunch: Mediterranean chicken salad
 TRIGGER:PT0S
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-01-snack@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261208T153000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
-SUMMARY:Snack: Protein shake\, an apple and string cheese
-DESCRIPTION:About 295 kcal and 32 g protein.\n\n- 1 scoop whey protein\, sh
- aken with water\n- 1 medium apple\n- 1 string cheese\n\nShake the protein 
- with cold water.\n\nLog it in Fuel after you eat.
+SUMMARY:Snack: Cottage cheese with strawberries and blueberries
+DESCRIPTION:About 275 kcal and 25 g protein.\n\n- 1 cup 2% cottage cheese\n
+ - 1 cup strawberries\n- ½ cup blueberries\n\nTop the cottage cheese with 
+ the berries.\n\nLog it in Fuel after you eat.
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Snack: Protein shake\, an apple and string cheese
+DESCRIPTION:Snack: Cottage cheese with strawberries and blueberries
 TRIGGER:PT0S
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-01-dinner@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261208T183000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
@@ -158,7 +159,7 @@ END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-02-breakfast@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261209T073000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
@@ -176,7 +177,7 @@ END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-02-lunch@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261209T120000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
@@ -197,67 +198,69 @@ END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-02-snack@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261209T153000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
-SUMMARY:Snack: Yogurt parfait with oats
-DESCRIPTION:About 305 kcal and 29 g protein.\n\n- 1 cup nonfat plain Greek 
- yogurt\n- ⅔ cup blueberries\n- ⅓ cup rolled oats\n\nLayer in a bowl or
-  jar. Toast the oats in a dry pan first if you like them crunchy.\n\nLog i
- t in Fuel after you eat.
+SUMMARY:Snack: Strawberry Greek yogurt smoothie
+DESCRIPTION:About 335 kcal and 33 g protein.\n\n- 1 cup nonfat plain Greek 
+ yogurt\n- ¾ cup 1% milk\n- 1 cup strawberries\, fresh or frozen\n- ¼ cup
+  rolled oats\n\nBlend everything until smooth.\n\nLog it in Fuel after you
+  eat.
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Snack: Yogurt parfait with oats
+DESCRIPTION:Snack: Strawberry Greek yogurt smoothie
 TRIGGER:PT0S
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-02-dinner@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261209T183000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
-SUMMARY:Dinner: Baked salmon with brown rice and broccoli
+SUMMARY:Dinner: Baked salmon with rice and broccoli
 DESCRIPTION:About 585 kcal and 43 g protein.\n\n- 6 oz salmon fillet (raw w
- eight)\n- ½ cup cooked brown rice\n- 2 cups broccoli florets\n- 1 tsp oli
+ eight)\n- ½ cup cooked white rice\n- 2 cups broccoli florets\n- 1 tsp oli
  ve oil\n\nBake the salmon at 400°F for 12 to 15 minutes with lemon\, salt
   and pepper. Roast or steam the broccoli with the oil.\n\nLog it in Fuel a
  fter you eat.
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Dinner: Baked salmon with brown rice and broccoli
+DESCRIPTION:Dinner: Baked salmon with rice and broccoli
 TRIGGER:PT0S
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-03-breakfast@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261210T073000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
-SUMMARY:Breakfast: Banana oat protein shake
-DESCRIPTION:About 385 kcal and 35 g protein.\n\n- 1 scoop whey protein\n- 1
-  medium banana\n- ¼ cup rolled oats\n- ¾ cup 1% milk\n- 1 cup spinach\n\
- nBlend with a cup of ice until smooth.\n\nLog it in Fuel after you eat.
+SUMMARY:Breakfast: Berry Greek yogurt smoothie
+DESCRIPTION:About 370 kcal and 34 g protein.\n\n- 1 cup nonfat plain Greek 
+ yogurt\n- ¾ cup 1% milk\n- ¼ cup rolled oats\n- ⅔ cup strawberries\, f
+ resh or frozen\n- ½ cup blueberries\, fresh or frozen\n- 1 cup baby spina
+ ch\n\nBlend everything until smooth. Frozen berries make it thick and cold
+  without ice.\n\nLog it in Fuel after you eat.
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Breakfast: Banana oat protein shake
+DESCRIPTION:Breakfast: Berry Greek yogurt smoothie
 TRIGGER:PT0S
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-03-lunch@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261210T120000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
 SUMMARY:Lunch: Chicken burrito bowl
 DESCRIPTION:About 520 kcal and 54 g protein.\n\n- 5 oz cooked chicken breas
- t\, diced\n- ½ cup cooked brown rice\n- ½ cup black beans\, rinsed\n- ¼
+ t\, diced\n- ½ cup cooked white rice\n- ½ cup black beans\, rinsed\n- ¼
   cup salsa\n- ¼ small avocado\, diced\n- 1 cup shredded lettuce\n\nLayer 
  the rice\, beans and chicken over the lettuce. Top with salsa and avocado.
  \n\nLog it in Fuel after you eat.
@@ -270,44 +273,44 @@ END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-03-snack@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261210T153000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
-SUMMARY:Snack: Hard-boiled eggs\, an apple and string cheese
-DESCRIPTION:About 320 kcal and 20 g protein.\n\n- 2 hard-boiled eggs\n- 1 m
- edium apple\n- 1 string cheese\n\nBoil a batch of eggs on Sunday and keep 
- them in the fridge.\n\nLog it in Fuel after you eat.
+SUMMARY:Snack: Cottage cheese\, an apple and string cheese
+DESCRIPTION:About 360 kcal and 31 g protein.\n\n- 1 cup 2% cottage cheese\n
+ - 1 medium apple\, sliced\n- 1 string cheese\n\nSlice the apple over the c
+ ottage cheese. Cinnamon is good on this.\n\nLog it in Fuel after you eat.
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Snack: Hard-boiled eggs\, an apple and string cheese
+DESCRIPTION:Snack: Cottage cheese\, an apple and string cheese
 TRIGGER:PT0S
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-03-dinner@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261210T183000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
-SUMMARY:Dinner: Spaghetti with turkey meat sauce and side salad
-DESCRIPTION:About 580 kcal and 40 g protein.\n\n- 2¼ oz whole-wheat spaghe
- tti (dry weight)\n- 5 oz 93% lean ground turkey (raw weight)\n- ½ cup mar
- inara sauce\n- 2 cups salad greens\n- 1 tsp olive oil\, with vinegar\n- 1 
- tbsp grated parmesan\n\nBrown the turkey\, add the marinara and simmer whi
- le the pasta cooks. Dress the salad with the oil and vinegar.\n\nLog it in
-  Fuel after you eat.
+SUMMARY:Dinner: Turkey meat sauce over rice with side salad
+DESCRIPTION:About 555 kcal and 34 g protein.\n\n- 1 heaping cup cooked whit
+ e rice\n- 5 oz 93% lean ground turkey (raw weight)\n- ½ cup marinara sauc
+ e\n- 2 cups salad greens\n- 1 tsp olive oil\, with vinegar\n\nBrown the tu
+ rkey\, add the marinara and simmer for 10 minutes. Spoon it over the rice.
+  Dress the salad with the oil and vinegar.\n\nLog it in Fuel after you eat
+ .
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Dinner: Spaghetti with turkey meat sauce and side salad
+DESCRIPTION:Dinner: Turkey meat sauce over rice with side salad
 TRIGGER:PT0S
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-04-breakfast@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261211T073000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
@@ -325,7 +328,7 @@ END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-04-lunch@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261211T120000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
@@ -345,24 +348,24 @@ END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-04-snack@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261211T153000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
-SUMMARY:Snack: Protein shake\, an apple and string cheese
-DESCRIPTION:About 295 kcal and 32 g protein.\n\n- 1 scoop whey protein\, sh
- aken with water\n- 1 medium apple\n- 1 string cheese\n\nShake the protein 
- with cold water.\n\nLog it in Fuel after you eat.
+SUMMARY:Snack: Hard-boiled eggs\, an apple and string cheese
+DESCRIPTION:About 320 kcal and 20 g protein.\n\n- 2 hard-boiled eggs\n- 1 m
+ edium apple\n- 1 string cheese\n\nBoil a batch of eggs on Sunday and keep 
+ them in the fridge.\n\nLog it in Fuel after you eat.
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Snack: Protein shake\, an apple and string cheese
+DESCRIPTION:Snack: Hard-boiled eggs\, an apple and string cheese
 TRIGGER:PT0S
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-04-dinner@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261211T183000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
@@ -383,26 +386,26 @@ END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-05-breakfast@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261128T073000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
-SUMMARY:Breakfast: Breakfast burrito
-DESCRIPTION:About 390 kcal and 33 g protein.\n\n- 1 whole-wheat tortilla (8
-  inch)\n- 1 large egg\n- ½ cup liquid egg whites\n- ⅓ cup black beans\,
-  rinsed\n- 3 tbsp reduced-fat shredded cheese\n- 2 tbsp salsa\n\nScramble 
- the egg with the whites\, warm the beans\, and roll everything up in the t
- ortilla.\n\nLog it in Fuel after you eat.
+SUMMARY:Breakfast: Egg and turkey breakfast burrito
+DESCRIPTION:About 410 kcal and 35 g protein.\n\n- 1 whole-wheat tortilla (8
+  inch)\n- 1 large egg\n- 3 oz deli turkey breast\, chopped\n- ⅓ cup blac
+ k beans\, rinsed\n- 3 tbsp reduced-fat shredded cheese\n- 2 tbsp salsa\n\n
+ Scramble the egg\, warm the turkey and beans with it\, and roll everything
+  up in the tortilla.\n\nLog it in Fuel after you eat.
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Breakfast: Breakfast burrito
+DESCRIPTION:Breakfast: Egg and turkey breakfast burrito
 TRIGGER:PT0S
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-05-lunch@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261128T120000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
@@ -421,24 +424,24 @@ END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-05-snack@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261128T153000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
-SUMMARY:Snack: Turkey roll-ups\, string cheese and an apple
-DESCRIPTION:About 260 kcal and 23 g protein.\n\n- 3 oz deli turkey breast\n
- - 1 string cheese\n- 1 medium apple\n\nRoll the turkey around the cheese\,
-  with mustard if you like.\n\nLog it in Fuel after you eat.
+SUMMARY:Snack: Greek yogurt with blueberries and oats
+DESCRIPTION:About 220 kcal and 21 g protein.\n\n- ¾ cup nonfat plain Greek
+  yogurt\n- ½ cup blueberries\n- ¼ cup rolled oats\n\nStir together.\n\nL
+ og it in Fuel after you eat.
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Snack: Turkey roll-ups\, string cheese and an apple
+DESCRIPTION:Snack: Greek yogurt with blueberries and oats
 TRIGGER:PT0S
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-05-dinner@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261128T183000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
@@ -458,26 +461,26 @@ END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-06-breakfast@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261129T073000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
-SUMMARY:Breakfast: Avocado egg toast
-DESCRIPTION:About 400 kcal and 33 g protein.\n\n- 2 slices whole-wheat toas
- t\n- ¼ avocado\, mashed\n- 1 large egg\n- ⅔ cup liquid egg whites\n- 1 
- small tomato\, sliced\n\nScramble the egg with the whites. Spread the avoc
- ado on the toast and top with the eggs and tomato.\n\nLog it in Fuel after
-  you eat.
+SUMMARY:Breakfast: Avocado egg toast with turkey
+DESCRIPTION:About 400 kcal and 31 g protein.\n\n- 2 slices whole-wheat toas
+ t\n- ¼ avocado\, mashed\n- 1 large egg\n- 3 oz deli turkey breast\n- 1 sm
+ all tomato\, sliced\n\nFry or scramble the egg. Spread the avocado on the 
+ toast and top with the turkey\, egg and tomato.\n\nLog it in Fuel after yo
+ u eat.
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Breakfast: Avocado egg toast
+DESCRIPTION:Breakfast: Avocado egg toast with turkey
 TRIGGER:PT0S
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-06-lunch@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261129T120000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
@@ -498,24 +501,25 @@ END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-06-snack@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261129T153000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
-SUMMARY:Snack: Cottage cheese with dragon fruit and blueberries
-DESCRIPTION:About 305 kcal and 25 g protein.\n\n- 1 cup 2% cottage cheese\n
- - 1 cup dragon fruit cubes\, fresh or thawed\n- ½ cup blueberries\n\nTop 
- the cottage cheese with the fruit.\n\nLog it in Fuel after you eat.
+SUMMARY:Snack: Mixed berries and cheese cubes
+DESCRIPTION:About 275 kcal and 12 g protein.\n\n- ½ cup blueberries\n- ½ 
+ cup raspberries\n- ½ cup blackberries\n- 1½ oz cheddar cheese cubes\, ab
+ out 9\n\nRinse the berries. Count out the cheese rather than eating from t
+ he bag.\n\nLog it in Fuel after you eat.
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Snack: Cottage cheese with dragon fruit and blueberries
+DESCRIPTION:Snack: Mixed berries and cheese cubes
 TRIGGER:PT0S
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-06-dinner@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261129T183000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
@@ -535,26 +539,26 @@ END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-07-breakfast@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261130T073000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
-SUMMARY:Breakfast: Protein overnight oats
-DESCRIPTION:About 420 kcal and 37 g protein.\n\n- ½ cup rolled oats\n- 1 s
- coop whey protein\n- ¾ cup 1% milk\n- 1 tsp chia seeds\n- ½ medium banan
- a\, sliced\n\nStir the oats\, protein powder\, milk and chia together in a
-  jar. Refrigerate overnight. Top with the banana.\n\nLog it in Fuel after 
- you eat.
+SUMMARY:Breakfast: Greek yogurt overnight oats with blueberries
+DESCRIPTION:About 400 kcal and 34 g protein.\n\n- ½ cup rolled oats\n- 1 c
+ up nonfat plain Greek yogurt\n- ½ cup 1% milk\n- 1 tsp chia seeds\n- ½ c
+ up blueberries\n\nStir the oats\, yogurt\, milk and chia together in a jar
+ . Refrigerate overnight. Top with the blueberries.\n\nLog it in Fuel after
+  you eat.
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Breakfast: Protein overnight oats
+DESCRIPTION:Breakfast: Greek yogurt overnight oats with blueberries
 TRIGGER:PT0S
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-07-lunch@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261130T120000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
@@ -574,24 +578,25 @@ END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-07-snack@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261130T153000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
-SUMMARY:Snack: Greek yogurt with dragon fruit
-DESCRIPTION:About 215 kcal and 24 g protein.\n\n- 1 cup nonfat plain Greek 
- yogurt\n- 1 cup dragon fruit cubes\, fresh or thawed\n\nTop the yogurt wit
- h the dragon fruit.\n\nLog it in Fuel after you eat.
+SUMMARY:Snack: Mixed berries and cheese cubes
+DESCRIPTION:About 275 kcal and 12 g protein.\n\n- ½ cup blueberries\n- ½ 
+ cup raspberries\n- ½ cup blackberries\n- 1½ oz cheddar cheese cubes\, ab
+ out 9\n\nRinse the berries. Count out the cheese rather than eating from t
+ he bag.\n\nLog it in Fuel after you eat.
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Snack: Greek yogurt with dragon fruit
+DESCRIPTION:Snack: Mixed berries and cheese cubes
 TRIGGER:PT0S
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-07-dinner@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261130T183000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
@@ -611,26 +616,27 @@ END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-08-breakfast@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261201T073000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
-SUMMARY:Breakfast: Veggie egg scramble with toast
-DESCRIPTION:About 405 kcal and 37 g protein.\n\n- 2 large eggs\n- ⅔ cup l
- iquid egg whites\n- 2 cups spinach\n- ⅓ bell pepper\, diced\n- 1 tsp oli
- ve oil\n- 1 slice whole-wheat toast\n- ⅔ cup strawberries\n\nSoften the 
- pepper in the oil\, wilt the spinach\, then scramble in the eggs and white
- s. Serve with the toast and berries.\n\nLog it in Fuel after you eat.
+SUMMARY:Breakfast: Veggie egg and turkey scramble with toast
+DESCRIPTION:About 405 kcal and 35 g protein.\n\n- 2 large eggs\n- 3 oz deli
+  turkey breast\, chopped\n- 2 cups spinach\n- ⅓ bell pepper\, diced\n- 1
+  tsp olive oil\n- 1 slice whole-wheat toast\n- ⅔ cup strawberries\n\nSof
+ ten the pepper in the oil\, wilt the spinach\, then add the turkey and scr
+ amble in the eggs. Serve with the toast and berries.\n\nLog it in Fuel aft
+ er you eat.
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Breakfast: Veggie egg scramble with toast
+DESCRIPTION:Breakfast: Veggie egg and turkey scramble with toast
 TRIGGER:PT0S
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-08-lunch@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261201T120000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
@@ -649,24 +655,24 @@ END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-08-snack@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261201T153000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
-SUMMARY:Snack: Grapes and cheese cubes
-DESCRIPTION:About 215 kcal and 7 g protein.\n\n- 1 cup grapes\n- 1 oz chedd
- ar cheese cubes\, about 6\n\nPortion both into a bowl: grapes and cheese a
- re easy to overeat from the bag.\n\nLog it in Fuel after you eat.
+SUMMARY:Snack: Greek yogurt with dragon fruit
+DESCRIPTION:About 215 kcal and 24 g protein.\n\n- 1 cup nonfat plain Greek 
+ yogurt\n- 1 cup dragon fruit cubes\, fresh or thawed\n\nTop the yogurt wit
+ h the dragon fruit.\n\nLog it in Fuel after you eat.
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Snack: Grapes and cheese cubes
+DESCRIPTION:Snack: Greek yogurt with dragon fruit
 TRIGGER:PT0S
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-08-dinner@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261201T183000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
@@ -686,7 +692,7 @@ END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-09-breakfast@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261202T073000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
@@ -704,7 +710,7 @@ END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-09-lunch@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261202T120000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
@@ -725,34 +731,33 @@ END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-09-snack@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261202T153000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
-SUMMARY:Snack: Cottage cheese\, an apple and string cheese
-DESCRIPTION:About 360 kcal and 31 g protein.\n\n- 1 cup 2% cottage cheese\n
- - 1 medium apple\, sliced\n- 1 string cheese\n\nSlice the apple over the c
- ottage cheese. Cinnamon is good on this.\n\nLog it in Fuel after you eat.
+SUMMARY:Snack: Hard-boiled eggs\, an apple and string cheese
+DESCRIPTION:About 320 kcal and 20 g protein.\n\n- 2 hard-boiled eggs\n- 1 m
+ edium apple\n- 1 string cheese\n\nBoil a batch of eggs on Sunday and keep 
+ them in the fridge.\n\nLog it in Fuel after you eat.
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Snack: Cottage cheese\, an apple and string cheese
+DESCRIPTION:Snack: Hard-boiled eggs\, an apple and string cheese
 TRIGGER:PT0S
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-09-dinner@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261202T183000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
 SUMMARY:Dinner: Baked cod with roasted potatoes and asparagus
-DESCRIPTION:About 585 kcal and 48 g protein.\n\n- 7 oz cod fillet (raw weig
+DESCRIPTION:About 565 kcal and 50 g protein.\n\n- 8 oz cod fillet (raw weig
  ht)\n- 10½ oz potatoes\, cubed\n- 9 asparagus spears\n- 1 tbsp olive oil\
- n- 2 tbsp grated parmesan\n\nRoast the potatoes in half the oil at 425°F 
- for 20 minutes. Add the cod and asparagus with the rest of the oil and roa
- st 12 minutes more. Parmesan over the asparagus.\n\nLog it in Fuel after y
- ou eat.
+ n\nRoast the potatoes in half the oil at 425°F for 20 minutes. Add the co
+ d and asparagus with the rest of the oil and roast 12 minutes more. Squeez
+ e lemon over the cod and asparagus.\n\nLog it in Fuel after you eat.
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
@@ -762,24 +767,26 @@ END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-10-breakfast@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261203T073000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
-SUMMARY:Breakfast: Banana oat protein shake
-DESCRIPTION:About 385 kcal and 35 g protein.\n\n- 1 scoop whey protein\n- 1
-  medium banana\n- ¼ cup rolled oats\n- ¾ cup 1% milk\n- 1 cup spinach\n\
- nBlend with a cup of ice until smooth.\n\nLog it in Fuel after you eat.
+SUMMARY:Breakfast: Berry Greek yogurt smoothie
+DESCRIPTION:About 370 kcal and 34 g protein.\n\n- 1 cup nonfat plain Greek 
+ yogurt\n- ¾ cup 1% milk\n- ¼ cup rolled oats\n- ⅔ cup strawberries\, f
+ resh or frozen\n- ½ cup blueberries\, fresh or frozen\n- 1 cup baby spina
+ ch\n\nBlend everything until smooth. Frozen berries make it thick and cold
+  without ice.\n\nLog it in Fuel after you eat.
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Breakfast: Banana oat protein shake
+DESCRIPTION:Breakfast: Berry Greek yogurt smoothie
 TRIGGER:PT0S
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-10-lunch@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261203T120000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
@@ -800,7 +807,7 @@ END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-10-snack@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261203T153000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
@@ -818,28 +825,28 @@ END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-10-dinner@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261203T183000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
-SUMMARY:Dinner: Baked chicken parmesan with pasta and salad
-DESCRIPTION:About 605 kcal and 56 g protein.\n\n- 6 oz chicken breast\, pou
+SUMMARY:Dinner: Baked chicken parmesan with rice and salad
+DESCRIPTION:About 610 kcal and 53 g protein.\n\n- 6 oz chicken breast\, pou
  nded thin (raw weight)\n- ¼ cup panko breadcrumbs\n- ½ cup marinara sauc
- e\n- ¼ cup shredded part-skim mozzarella\n- 1½ oz whole-wheat pasta (dry
-  weight)\n- 2 cups salad greens\n- 1 tsp olive oil\, with vinegar\n\nPress
-  the chicken into the panko and bake at 425°F for 15 minutes. Top with ha
- lf the sauce and the cheese and bake 5 more. Toss the pasta with the rest 
- of the sauce.\n\nLog it in Fuel after you eat.
+ e\n- ¼ cup shredded part-skim mozzarella\n- ¾ cup cooked white rice\n- 2
+  cups salad greens\n- 1 tsp olive oil\, with vinegar\n\nPress the chicken 
+ into the panko and bake at 425°F for 15 minutes. Top with half the sauce 
+ and the cheese and bake 5 more. Serve over the rice with the rest of the s
+ auce.\n\nLog it in Fuel after you eat.
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Dinner: Baked chicken parmesan with pasta and salad
+DESCRIPTION:Dinner: Baked chicken parmesan with rice and salad
 TRIGGER:PT0S
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-11-breakfast@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261204T073000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
@@ -857,89 +864,89 @@ END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-11-lunch@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261204T120000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
-SUMMARY:Lunch: Greek chicken salad
-DESCRIPTION:About 520 kcal and 55 g protein.\n\n- 5 oz cooked chicken breas
+SUMMARY:Lunch: Mediterranean chicken salad
+DESCRIPTION:About 515 kcal and 58 g protein.\n\n- 5 oz cooked chicken breas
  t\, sliced\n- 2½ cups chopped romaine\n- ½ small cucumber\, chopped\n- 1
-  small tomato\, chopped\n- 1 oz crumbled feta (3 tbsp)\n- ⅓ cup chickpea
- s\, rinsed\n- 2 tsp olive oil\n\nToss everything with the oil\, a squeeze 
- of lemon\, oregano\, salt and pepper.\n\nLog it in Fuel after you eat.
+  small tomato\, chopped\n- 1 oz fresh mozzarella\, cubed\n- ⅓ cup chickp
+ eas\, rinsed\n- 2 tsp olive oil\n\nToss everything with the oil\, a squeez
+ e of lemon\, oregano\, salt and pepper.\n\nLog it in Fuel after you eat.
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Lunch: Greek chicken salad
+DESCRIPTION:Lunch: Mediterranean chicken salad
 TRIGGER:PT0S
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-11-snack@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261204T153000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
-SUMMARY:Snack: Yogurt parfait with oats
-DESCRIPTION:About 305 kcal and 29 g protein.\n\n- 1 cup nonfat plain Greek 
- yogurt\n- ⅔ cup blueberries\n- ⅓ cup rolled oats\n\nLayer in a bowl or
-  jar. Toast the oats in a dry pan first if you like them crunchy.\n\nLog i
- t in Fuel after you eat.
+SUMMARY:Snack: Egg and turkey on toast
+DESCRIPTION:About 280 kcal and 27 g protein.\n\n- 1 slice whole-wheat bread
+ \, toasted\n- 2 large eggs\, fried in a nonstick pan\n- 2 oz deli turkey b
+ reast\n\nFry the eggs in a nonstick pan with cooking spray. Layer the turk
+ ey and eggs on the toast.\n\nLog it in Fuel after you eat.
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Snack: Yogurt parfait with oats
+DESCRIPTION:Snack: Egg and turkey on toast
 TRIGGER:PT0S
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-11-dinner@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261204T183000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
-SUMMARY:Dinner: Egg roll in a bowl
-DESCRIPTION:About 590 kcal and 46 g protein.\n\n- 6 oz 93% lean ground turk
- ey (raw weight)\n- 3 cups coleslaw mix\n- 1 tbsp soy sauce\n- 1 tsp sesame
-  oil\n- ¾ cup cooked white rice\n- 1 large egg\n\nBrown the turkey with g
- arlic and ginger. Add the coleslaw mix and soy sauce and cook until just t
- ender. Push it aside\, scramble in the egg\, and finish with the sesame oi
- l. Serve over the rice.\n\nLog it in Fuel after you eat.
+SUMMARY:Dinner: Ginger turkey and vegetable rice bowl
+DESCRIPTION:About 605 kcal and 47 g protein.\n\n- 6 oz 93% lean ground turk
+ ey (raw weight)\n- 2 cups frozen stir-fry vegetables\n- 1 tbsp soy sauce\n
+ - 1 tsp sesame oil\n- ¾ cup cooked white rice\n- 1 large egg\n\nBrown the
+  turkey with garlic and ginger. Add the vegetables and soy sauce and cook 
+ until hot. Push it aside\, scramble in the egg\, and finish with the sesam
+ e oil. Serve over the rice.\n\nLog it in Fuel after you eat.
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Dinner: Egg roll in a bowl
+DESCRIPTION:Dinner: Ginger turkey and vegetable rice bowl
 TRIGGER:PT0S
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-12-breakfast@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261205T073000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
-SUMMARY:Breakfast: Breakfast burrito
-DESCRIPTION:About 390 kcal and 33 g protein.\n\n- 1 whole-wheat tortilla (8
-  inch)\n- 1 large egg\n- ½ cup liquid egg whites\n- ⅓ cup black beans\,
-  rinsed\n- 3 tbsp reduced-fat shredded cheese\n- 2 tbsp salsa\n\nScramble 
- the egg with the whites\, warm the beans\, and roll everything up in the t
- ortilla.\n\nLog it in Fuel after you eat.
+SUMMARY:Breakfast: Egg and turkey breakfast burrito
+DESCRIPTION:About 410 kcal and 35 g protein.\n\n- 1 whole-wheat tortilla (8
+  inch)\n- 1 large egg\n- 3 oz deli turkey breast\, chopped\n- ⅓ cup blac
+ k beans\, rinsed\n- 3 tbsp reduced-fat shredded cheese\n- 2 tbsp salsa\n\n
+ Scramble the egg\, warm the turkey and beans with it\, and roll everything
+  up in the tortilla.\n\nLog it in Fuel after you eat.
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Breakfast: Breakfast burrito
+DESCRIPTION:Breakfast: Egg and turkey breakfast burrito
 TRIGGER:PT0S
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-12-lunch@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261205T120000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
 SUMMARY:Lunch: Chicken burrito bowl
 DESCRIPTION:About 520 kcal and 54 g protein.\n\n- 5 oz cooked chicken breas
- t\, diced\n- ½ cup cooked brown rice\n- ½ cup black beans\, rinsed\n- ¼
+ t\, diced\n- ½ cup cooked white rice\n- ½ cup black beans\, rinsed\n- ¼
   cup salsa\n- ¼ small avocado\, diced\n- 1 cup shredded lettuce\n\nLayer 
  the rice\, beans and chicken over the lettuce. Top with salsa and avocado.
  \n\nLog it in Fuel after you eat.
@@ -952,25 +959,24 @@ END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-12-snack@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261205T153000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
-SUMMARY:Snack: Protein shake and egg on toast
-DESCRIPTION:About 270 kcal and 34 g protein.\n\n- 1 scoop whey protein\, sh
- aken with water\n- 1 slice whole-wheat toast\n- 1 large egg\, fried in a n
- onstick pan or boiled\n\nShake the protein with cold water. Set the egg on
-  the toast.\n\nLog it in Fuel after you eat.
+SUMMARY:Snack: Turkey slices\, an apple and string cheese
+DESCRIPTION:About 260 kcal and 23 g protein.\n\n- 3 oz deli turkey breast\n
+ - 1 medium apple\n- 1 string cheese\n\nNothing to it.\n\nLog it in Fuel af
+ ter you eat.
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Snack: Protein shake and egg on toast
+DESCRIPTION:Snack: Turkey slices\, an apple and string cheese
 TRIGGER:PT0S
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-12-dinner@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261205T183000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
@@ -991,26 +997,26 @@ END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-13-breakfast@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261206T073000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
-SUMMARY:Breakfast: Avocado egg toast
-DESCRIPTION:About 400 kcal and 33 g protein.\n\n- 2 slices whole-wheat toas
- t\n- ¼ avocado\, mashed\n- 1 large egg\n- ⅔ cup liquid egg whites\n- 1 
- small tomato\, sliced\n\nScramble the egg with the whites. Spread the avoc
- ado on the toast and top with the eggs and tomato.\n\nLog it in Fuel after
-  you eat.
+SUMMARY:Breakfast: Avocado egg toast with turkey
+DESCRIPTION:About 400 kcal and 31 g protein.\n\n- 2 slices whole-wheat toas
+ t\n- ¼ avocado\, mashed\n- 1 large egg\n- 3 oz deli turkey breast\n- 1 sm
+ all tomato\, sliced\n\nFry or scramble the egg. Spread the avocado on the 
+ toast and top with the turkey\, egg and tomato.\n\nLog it in Fuel after yo
+ u eat.
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Breakfast: Avocado egg toast
+DESCRIPTION:Breakfast: Avocado egg toast with turkey
 TRIGGER:PT0S
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-13-lunch@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261206T120000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
@@ -1030,24 +1036,24 @@ END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-13-snack@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261206T153000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959
-SUMMARY:Snack: Cottage cheese with strawberries and banana
-DESCRIPTION:About 320 kcal and 26 g protein.\n\n- 1 cup 2% cottage cheese\n
- - 1 cup strawberries\n- 1 small banana\, sliced\n\nTop the cottage cheese 
- with the fruit.\n\nLog it in Fuel after you eat.
+SUMMARY:Snack: Hard-boiled eggs\, an apple and string cheese
+DESCRIPTION:About 320 kcal and 20 g protein.\n\n- 2 hard-boiled eggs\n- 1 m
+ edium apple\n- 1 string cheese\n\nBoil a batch of eggs on Sunday and keep 
+ them in the fridge.\n\nLog it in Fuel after you eat.
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Snack: Cottage cheese with strawberries and banana
+DESCRIPTION:Snack: Hard-boiled eggs\, an apple and string cheese
 TRIGGER:PT0S
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:fuel-13-dinner@fuel-meal-plan
-DTSTAMP:20261128T200549Z
+DTSTAMP:20261128T210318Z
 DTSTART:20261206T183000
 DURATION:PT15M
 RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270331T235959

@@ -313,10 +313,10 @@ test('a typical price set in the app replaces the price list, and a recorded pri
 
   const input = { catalog: mine, storeId: 'walmart', start: WED, days: 7, kcalFor: () => 1800, swaps: {}, logged: {}, prefs: {}, offers: [], lots: [] };
   const line = (list) => list.lines.find((l) => l.id === 'greek-yogurt');
-  assert.equal(line(groceryList(input)).cents, 398);
+  assert.equal(line(groceryList(input)).cents, 796, 'two tubs at your price');
   assert.equal(line(groceryList(input)).offer.src, 'yours');
   const recorded = [{ id: 'p', item: 'greek-yogurt', store: 'walmart', brand: '', unit: 'oz', size: 32, price: 4.5 }];
-  assert.equal(line(groceryList({ ...input, offers: recorded })).cents, 450);
+  assert.equal(line(groceryList({ ...input, offers: recorded })).cents, 900);
 });
 
 test('hidden stores leave the picker, but never all of them', () => {
@@ -337,7 +337,8 @@ test('the grocery list follows changed meals, and meals entered as numbers buy n
   const grams = (list, id) => list.lines.find((l) => l.id === id)?.grams || 0;
   const usual = groceryList(input);
   withMeals({ edits: { 'b-yogurt': { items: [['greek_yogurt', 490, ''], ['blueberries', 100, '']] } } }, () => {
-    assert.equal(grams(groceryList(input), 'greek-yogurt'), 490);
+    // 490 g at breakfast now, on top of whatever yogurt the day's snack uses.
+    assert.ok(grams(groceryList(input), 'greek-yogurt') >= 490 && grams(groceryList(input), 'greek-yogurt') > grams(usual, 'greek-yogurt'));
     assert.equal(grams(groceryList(input), 'oats') < grams(usual, 'oats'), true);
   });
   const bowl = { id: 'my-chipotle-bowl', slot: 'lunch', name: 'Chipotle chicken bowl', facts: { kcal: 780, protein: 52 } };
