@@ -1961,3 +1961,47 @@ button.log-row {
 .likes-result {
   margin-top: 14px;
 }
+
+/* ---------- Apple Health ---------- */
+
+/* A button that reads as a link inside a sentence. */
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.activity-days {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--rule);
+}
+
+.activity-days li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--rule);
+  font-variant-numeric: tabular-nums;
+}
+
+.activity-days small {
+  display: block;
+  margin-top: 2px;
+  color: var(--ink-2);
+  font-size: 0.85rem;
+}
+
+.activity-days li > span:last-child {
+  font-weight: 700;
+  white-space: nowrap;
+}
