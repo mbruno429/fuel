@@ -105,6 +105,15 @@ If you add an ingredient to `js/foods.js`, add it to an item's `foods` in the pr
 - It does not read packaging. "Check the label" marks kinds of packaged food that more often carry nut warnings, and a name you type that mentions a nut is flagged, but neither is a safety check.
 - It does not know what you ate off-plan or what someone else took from the fridge. If the app thinks you have something you do not, tap it and choose **I have none left**.
 
+## Apple Health
+
+A website cannot read Apple Health, so an iPhone Shortcut reads your Move calories (active energy), steps and exercise minutes and hands them to Fuel. **Settings > Apple Health** has the steps to build it: it adds up today's numbers, copies them, and shows a notification. Set it to run every evening with a Time of Day automation. Open Fuel and tap **Paste today's activity** on Today.
+
+- A day with more Move calories than your usual gets **half** the extra added to its target, up to 500 kcal. Watch estimates run high, so only half is eaten back. A quieter day does not lower the target.
+- Your usual is the "Average Move calories" in your profile if you set one, otherwise the middle value of your last two weeks, once there are 7 days.
+- The numbers stay on your phone with the rest of your log, and are part of a backup. Weight is still typed on the Progress tab.
+- If you use Fuel in Safari rather than from the Home Screen, the Shortcut can open `https://mbruno429.github.io/fuel/#/health?d=…&active=…&steps=…&exercise=…` instead, and Fuel saves it on its own.
+
 ## Shakes
 
 **Settings > Shakes** sets how many protein or meal replacement shakes a usual day has, from none to three, and which shake it is. The plan counts them in:

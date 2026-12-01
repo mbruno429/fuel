@@ -4,6 +4,8 @@
 import { CONFIG } from './config.js';
 import { nutWordIn } from './allergens.js';
 import {
+  ACTIVITY_MAX_BONUS,
+  ACTIVITY_MIN_DAYS,
   KCAL_FLOOR,
   MAX_SHAKES,
   MAX_SHIFT,
@@ -19,6 +21,7 @@ import {
   formatTime,
   getMealTimes,
   LIKE_SLOTS,
+  activityBonus,
   fitsLikes,
   isShake,
   isSnackSlot,
@@ -34,6 +37,7 @@ import {
   planForDate,
   planVersion,
   planWeightOn,
+  readActivityText,
   remindersSignature,
   rotationIndex,
   setMealTimes,
@@ -43,6 +47,7 @@ import {
   sumEntries,
   targetFor,
   theShake,
+  usualActive,
   todayStr,
   weekBudgets,
   weekPlan,
@@ -233,19 +238,23 @@ function budgetsFor(monday) {
     for (const entry of log) {
       if (entry.date >= monday && entry.date <= end && entry.date < today) eaten[entry.date] = (eaten[entry.date] || 0) + entry.kcal;
     }
-    budgetMemo.weeks.set(monday, weekBudgets(monday, (date) => targetFor(settings, date).kcal, { today, eaten, swaps }));
+    budgetMemo.weeks.set(monday, weekBudgets(monday, (date) => targetFor(settings, date).kcal + bonusFor(date).bonus, { today, eaten, swaps }));
   }
   return budgetMemo.weeks.get(monday);
 }
 
 const dayBudget = (date) => budgetsFor(mondayOf(date)).days[weekdayIndex(date)];
+
+/** What a day's Apple Health activity adds to its target (core.js, activityBonus). */
+const bonusFor = (date) => activityBonus(store.state.activity, date, store.state.settings && store.state.settings.activeKcal);
 const kcalBudget = (date) => dayBudget(date).budget;
 
 function dayModel(date) {
   const { settings, swaps } = store.state;
   const usual = targetFor(settings, date);
   const budget = dayBudget(date);
-  const target = { kcal: budget.budget, protein: usual.protein, usual: usual.kcal, delta: budget.delta, over: budget.past ? 0 : budget.over };
+  const move = bonusFor(date);
+  const target = { kcal: budget.budget, protein: usual.protein, usual: usual.kcal + move.bonus, delta: budget.delta, over: budget.past ? 0 : budget.over, move };
   const plan = planForDate(date, target.kcal, swaps[date] || {});
   const entries = store.entriesFor(date);
   const used = new Set();
@@ -299,6 +308,7 @@ function factsPanel(date, model) {
       <div class="meter meter--thick${over ? ' is-over' : ''}" role="img" aria-label="${formatNumber(totals.kcal)} of ${formatNumber(target.kcal)} calories eaten">
         <span style="width:${Math.min(100, Math.max(0, kcalPct))}%"></span>
       </div>
+      ${activityNote(date, target, isToday)}
       ${target.delta < 0 ? `<p class="facts__note">${isToday ? 'Today&rsquo;s' : 'This day&rsquo;s'} target is ${formatNumber(-target.delta)} kcal under your usual ${formatNumber(target.usual)}, to even out the week. <a href="#/week/${mondayOf(date)}">See the week</a></p>` : ''}
       ${target.over > 0 ? `<p class="facts__note">Planned ${formatNumber(target.over)} kcal over your usual ${formatNumber(target.usual)}. The other days of the week make up for it. <a href="#/week/${mondayOf(date)}">See the week</a></p>` : ''}
       <p class="facts__dv">% of daily target</p>
@@ -1283,6 +1293,7 @@ async function shareList() {
 // the built-in plan before every draw.
 
 const SETTINGS_PAGES = {
+  health: 'Apple Health',
   times: 'Meal times',
   shakes: 'Shakes',
   meals: 'Meals',
@@ -1363,6 +1374,133 @@ function hubRow(page, summary, strong = false) {
     </a>`;
 }
 
+// ---- activity from Apple Health
+
+function activityLine(day) {
+  const parts = [];
+  if (day.active !== undefined) parts.push(`${formatNumber(day.active)} Move kcal`);
+  if (day.steps !== undefined) parts.push(`${formatNumber(day.steps)} steps`);
+  if (day.exercise !== undefined) parts.push(`${day.exercise} min exercise`);
+  return parts.join(', ');
+}
+
+function activityNote(date, target, isToday) {
+  const day = store.state.activity[date];
+  if (!day) {
+    const connected = Object.keys(store.state.activity).length > 0;
+    return isToday && connected
+      ? '<p class="facts__note"><button type="button" class="link-btn" data-action="paste-activity" data-key="paste-activity-today">Paste today&rsquo;s activity</button> from your Shortcut.</p>'
+      : '';
+  }
+  const { bonus, usual } = target.move;
+  let why = '';
+  if (bonus > 0) why = ` That is ${formatNumber(day.active - usual.kcal)} over your usual ${formatNumber(usual.kcal)}, so half, ${formatNumber(bonus)} kcal, is added to ${isToday ? 'today&rsquo;s' : 'this day&rsquo;s'} target.`;
+  else if (usual) why = ` Your usual is ${formatNumber(usual.kcal)}, so the target stays.`;
+  return `<p class="facts__note">${esc(activityLine(day))}.${why} <a href="#/settings/health">Apple Health</a></p>`;
+}
+
+async function pasteActivity() {
+  let text = '';
+  try {
+    text = await navigator.clipboard.readText();
+  } catch {
+    openActivitySheet();
+    return;
+  }
+  saveActivityText(text) || openActivitySheet(text);
+}
+
+/** Save what the Shortcut copied or opened. Returns true if it was activity. */
+function saveActivityText(text) {
+  const read = readActivityText(text, todayStr());
+  if (!read || !store.setActivity(read.date, read.activity)) return false;
+  const when = read.date === todayStr() ? 'today' : formatDay(read.date);
+  const { bonus } = bonusFor(read.date);
+  toast(`Activity for ${when}: ${activityLine(read.activity)}${bonus ? `. Target +${formatNumber(bonus)} kcal` : ''}`);
+  return true;
+}
+
+function openActivitySheet(text = '') {
+  openSheet(`
+    <p class="sheet__context">Apple Health</p>
+    <h2 class="sheet__title">Paste activity</h2>
+    <form class="form" data-form="activity" novalidate>
+      <div class="field">
+        <label for="h-text">What the Shortcut copied</label>
+        <textarea id="h-text" name="text" rows="3" data-key="h-text" placeholder="d=2026-11-30&amp;active=612&amp;steps=9876&amp;exercise=34">${esc(text)}</textarea>
+      </div>
+      <p class="form-help">Run the Fuel activity Shortcut, then touch and hold here and choose Paste.</p>
+      <p class="form-error" role="alert" ${text ? '' : 'hidden'}>${text ? 'That is not activity from the Shortcut. Run it again and paste what it copies.' : ''}</p>
+      <button class="btn btn--primary btn--wide" data-key="save-activity">Save activity</button>
+    </form>`);
+}
+
+function healthPage() {
+  const { activity, settings } = store.state;
+  const today = todayStr();
+  const dates = Object.keys(activity).sort().reverse();
+  const usual = usualActive(activity, addDays(today, 1), settings.activeKcal);
+  const recent = dates.slice(0, 7);
+  return `
+    ${backToSettings()}
+    <header class="page-head">
+      <h1>Apple Health</h1>
+      <p>Your Move calories, steps and exercise minutes, read by an iPhone Shortcut and passed to Fuel. A website cannot read Health itself, so the Shortcut does it.</p>
+    </header>
+    <section class="pace${dates.length ? '' : ' pace--warn'}" aria-labelledby="h-status">
+      <h2 id="h-status">${dates.length ? `${dates.length} ${dates.length === 1 ? 'day' : 'days'} of activity` : 'Not set up yet'}</h2>
+      <p>${dates.length ? `Last: ${esc(dates[0] === today ? 'today' : formatDay(dates[0]))}, ${esc(activityLine(activity[dates[0]]))}.` : 'Follow the steps below once. After that it runs by itself every evening.'}</p>
+      <p>${usual
+    ? usual.from === 'settings'
+      ? `Your usual is ${formatNumber(usual.kcal)} Move kcal a day, the average in your profile.`
+      : `Your usual is ${formatNumber(usual.kcal)} Move kcal a day, the middle of your last ${usual.days} days.`
+    : `Your usual is worked out once there are ${ACTIVITY_MIN_DAYS} days. Until then the target stays as it is.`}</p>
+    </section>
+    <section aria-labelledby="h-how">
+      <div class="rule rule--medium"></div>
+      <h2 id="h-how">What it does</h2>
+      <div class="rules"><ul>
+        <li>A day with more Move calories than your usual gets half the extra added to its target, up to ${formatNumber(ACTIVITY_MAX_BONUS)} kcal. Watch estimates run high, so only half is eaten back.</li>
+        <li>A quieter day than usual does not lower the target.</li>
+        <li>Weight still comes from what you type on the Progress tab.</li>
+      </ul></div>
+      <button type="button" class="btn btn--primary btn--wide" data-action="paste-activity" data-key="paste-activity">Paste activity from the Shortcut</button>
+    </section>
+    ${recent.length ? `
+    <section aria-labelledby="h-days">
+      <div class="rule rule--medium"></div>
+      <h2 id="h-days">Recent days</h2>
+      <ul class="activity-days">
+        ${recent.map((date) => {
+    const { bonus } = bonusFor(date);
+    return `<li><span><strong>${esc(date === today ? 'Today' : formatDay(date))}</strong><small>${esc(activityLine(activity[date]))}</small></span><span>${bonus ? `+${formatNumber(bonus)} kcal` : ''}</span></li>`;
+  }).join('')}
+      </ul>
+    </section>` : ''}
+    <section aria-labelledby="h-setup">
+      <div class="rule rule--medium"></div>
+      <h2 id="h-setup">Set up the Shortcut</h2>
+      <p class="form-help">In the Shortcuts app on your iPhone, tap + to make a new shortcut and name it Fuel activity. Add these actions in order:</p>
+      <ol class="steps">
+        <li><strong>Find Health Samples</strong> where Type is <em>Active Energy</em> and Start Date is <em>Today</em>. Then <strong>Calculate Statistics</strong>: Sum of Health Samples.</li>
+        <li>The same for Type <em>Steps</em>, then <strong>Calculate Statistics</strong>: Sum.</li>
+        <li>The same for Type <em>Exercise Minutes</em>, then <strong>Calculate Statistics</strong>: Sum.</li>
+        <li><strong>Text</strong>: <code>d=</code> then Current Date formatted as ISO 8601 date only, then <code>&amp;active=</code> and the first Statistics, <code>&amp;steps=</code> and the second, <code>&amp;exercise=</code> and the third.</li>
+        <li><strong>Copy to Clipboard</strong> the Text, then <strong>Show Notification</strong>: &ldquo;Open Fuel and paste today&rsquo;s activity.&rdquo;</li>
+      </ol>
+      <p class="form-help">Run it once and allow it to read Health when asked. Then in the Automation tab, add a Time of Day automation for 8:30 PM daily that runs Fuel activity, set to Run Immediately. When the notification comes, open Fuel: Today shows a Paste button.</p>
+      <p class="form-help">Nothing leaves your phone: the numbers go from Health to the clipboard to Fuel, which keeps them on this phone with the rest of your log.</p>
+    </section>
+    ${dates.length ? `<button type="button" class="btn btn--wide" data-action="clear-activity" data-key="clear-activity">Delete all activity</button>` : ''}`;
+}
+
+function healthSummary() {
+  const dates = Object.keys(store.state.activity).sort();
+  if (!dates.length) return 'Not set up';
+  const last = dates[dates.length - 1];
+  return `Last: ${last === todayStr() ? 'today' : formatDay(last)}`;
+}
+
 function hubRows() {
   const { grocery } = store.state;
   const status = reminderStatus();
@@ -1385,6 +1523,7 @@ function hubRows() {
         ${hubRow('meals', mealsSummary())}
         ${hubRow('menu', menuChanged ? `${menuChanged} ${menuChanged === 1 ? 'meal' : 'meals'} changed from the original` : 'The original menu')}
         ${hubRow('reminders', reminderText, status.state === 'stale')}
+        ${hubRow('health', healthSummary())}
       </nav>
     </section>
     <section aria-labelledby="set-groceries">
@@ -1403,6 +1542,7 @@ function settingsPage(page) {
   if (page === 'meals') return mealsPage();
   if (page === 'menu') return menuPage();
   if (page === 'reminders') return remindersPage();
+  if (page === 'health') return healthPage();
   if (page === 'prices') return pricesPage();
   return storesPage();
 }
@@ -3128,6 +3268,11 @@ const actions = {
       wishes.likes = likes;
     });
   },
+  'paste-activity': () => pasteActivity(),
+  'clear-activity': () => {
+    store.clearActivity();
+    toast('Activity deleted');
+  },
   'open-want': (el) => openWantSheet(el.dataset.monday),
   'week-want': (el) => {
     const { monday } = el.dataset;
@@ -3500,6 +3645,15 @@ const forms = {
     toast(d.id ? `Saved ${name}` : `Added ${name}`);
   },
 
+  activity: (form) => {
+    const text = String(new FormData(form).get('text') || '');
+    if (!saveActivityText(text)) {
+      showError(form, 'That is not activity from the Shortcut. Run it again and paste what it copies.');
+      return;
+    }
+    closeSheet();
+  },
+
   'week-out': (form) => {
     const data = Object.fromEntries(new FormData(form));
     const { monday } = form.dataset;
@@ -3755,8 +3909,17 @@ document.addEventListener('change', (event) => {
 });
 
 store.subscribe(render);
+/** A link like #/health?d=...&active=... saves the activity, then shows Today. */
+function takeActivityLink() {
+  if (!location.hash.startsWith('#/health?')) return false;
+  if (store.state.settings) saveActivityText(location.hash);
+  history.replaceState(null, '', '#/today');
+  return true;
+}
+
 window.addEventListener('hashchange', () => {
   closeSheet();
+  takeActivityLink();
   render();
 });
 // When the app comes back to the front, redraw if the date has changed, and
@@ -3770,6 +3933,7 @@ document.addEventListener('visibilitychange', () => {
   if (newDay || !hasForm) render();
 });
 
+takeActivityLink();
 render();
 pullPriceList();
 

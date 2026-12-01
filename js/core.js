@@ -145,6 +145,89 @@ export function computeTargets(input, today) {
   };
 }
 
+// ---------------------------------------------------------------- activity from Apple Health
+// An iPhone Shortcut reads the day's Move calories (active energy), steps and
+// exercise minutes from Health and hands them to Fuel. A day with more Move
+// calories than usual gets half the extra added to its target: watch
+// estimates run high, so only half is eaten back.
+
+export const ACTIVITY_SHARE = 0.5;
+export const ACTIVITY_MAX_BONUS = 500; // the most a day's target goes up
+export const ACTIVITY_WINDOW = 14; // days looked back on for your usual
+export const ACTIVITY_MIN_DAYS = 7; // days needed before your usual is known
+export const ACTIVITY_KEEP = 120; // days of activity kept
+
+const LIMITS = { active: [0, 5000], steps: [0, 100000], exercise: [0, 1000] };
+
+/** One day's activity with anything missing or out of range left out, or null if nothing is left. */
+export function cleanActivity(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const day = {};
+  for (const [key, [low, high]] of Object.entries(LIMITS)) {
+    const value = Math.round(Number(raw[key]));
+    if (raw[key] !== undefined && raw[key] !== null && raw[key] !== '' && Number.isFinite(value) && value >= low && value <= high) day[key] = value;
+  }
+  return Object.keys(day).length ? day : null;
+}
+
+/**
+ * Read what the Shortcut sends: a Fuel link or just its part after "?", like
+ * "d=2026-11-30&active=612.4 kcal&steps=9,876&exercise=34 min". Numbers may
+ * carry units and thousands commas. No date means today.
+ * Returns { date, activity } or null.
+ */
+export function readActivityText(text, today) {
+  if (typeof text !== 'string') return null;
+  const at = text.indexOf('?');
+  const query = (at >= 0 ? text.slice(at + 1) : text).trim().replace(/^#/, '');
+  if (!/(^|&)(active|steps|exercise)=/.test(query)) return null;
+  const params = new URLSearchParams(query);
+  const number = (key) => {
+    const raw = params.get(key);
+    if (raw === null) return undefined;
+    const match = raw.replace(/,/g, '').match(/-?\d+(\.\d+)?/);
+    return match ? Number(match[0]) : undefined;
+  };
+  const date = params.get('d') || params.get('date') || today;
+  if (!isValidDate(date) || date > today) return null;
+  const activity = cleanActivity({ active: number('active'), steps: number('steps'), exercise: number('exercise') });
+  return activity ? { date, activity } : null;
+}
+
+/**
+ * Your usual Move calories on a date: the average you entered in Settings, or
+ * else the middle value of the days you have from the two weeks before it,
+ * once there are at least 7. Returns { kcal, from: 'settings' | 'days', days } or null.
+ */
+export function usualActive(activity, date, settingsKcal = null) {
+  if (Number(settingsKcal) > 0) return { kcal: Math.round(Number(settingsKcal)), from: 'settings', days: 0 };
+  const values = [];
+  for (let i = 1; i <= ACTIVITY_WINDOW; i += 1) {
+    const day = activity[addDays(date, -i)];
+    if (day && day.active !== undefined) values.push(day.active);
+  }
+  if (values.length < ACTIVITY_MIN_DAYS) return null;
+  values.sort((a, b) => a - b);
+  const mid = values.length / 2;
+  const median = values.length % 2 ? values[Math.floor(mid)] : (values[mid - 1] + values[mid]) / 2;
+  return { kcal: Math.round(median), from: 'days', days: values.length };
+}
+
+/**
+ * What a day's activity adds to its target.
+ * Returns { bonus, active, usual } (usual is null until it is known).
+ * A day below your usual adds nothing and takes nothing away.
+ */
+export function activityBonus(activity, date, settingsKcal = null) {
+  const day = activity && activity[date];
+  if (!day || day.active === undefined) return { bonus: 0, active: null, usual: null };
+  const usual = usualActive(activity, date, settingsKcal);
+  if (!usual) return { bonus: 0, active: day.active, usual: null };
+  const extra = Math.max(0, day.active - usual.kcal);
+  const bonus = Math.min(ACTIVITY_MAX_BONUS, Math.floor((extra * ACTIVITY_SHARE) / 10) * 10);
+  return { bonus, active: day.active, usual };
+}
+
 /**
  * The targets that applied on a given date. A change of target takes effect
  * from the day it was made, so earlier days keep being judged by the target

@@ -7,7 +7,7 @@
 
 import { CONFIG } from './config.js';
 import { FOODS } from './foods.js';
-import { MAX_SHAKES, cleanWeek } from './core.js';
+import { ACTIVITY_KEEP, MAX_SHAKES, cleanActivity, cleanWeek, isValidDate } from './core.js';
 import { BASE_MEALS, MAIN_SLOTS, METHOD_MAX, NAME_MAX, SHAKE_SLOT, SLOTS, cleanFacts, cleanItems } from './meals.js';
 
 const KEY = 'fuel:v1';
@@ -49,6 +49,7 @@ function emptyState() {
     grocery: emptyGrocery(),
     custom: emptyCustom(),
     reminders: { published: null },
+    activity: {}, // { [date]: { active, steps, exercise, at } } from Apple Health
   };
 }
 
@@ -247,6 +248,20 @@ function normalizeGrocery(raw) {
 }
 
 /** Accept only the shape we know, so a bad import cannot break the app. */
+/** Activity by date, checked, newest ACTIVITY_KEEP days only. */
+function normalizeActivity(raw) {
+  const out = {};
+  if (!isPlainObject(raw)) return out;
+  const dates = Object.keys(raw).filter(isValidDate).sort().reverse().slice(0, ACTIVITY_KEEP);
+  for (const date of dates.sort()) {
+    const day = cleanActivity(raw[date]);
+    if (!day) continue;
+    if (typeof raw[date].at === 'string') day.at = raw[date].at.slice(0, 40);
+    out[date] = day;
+  }
+  return out;
+}
+
 export function normalizeState(raw) {
   const state = emptyState();
   if (!isPlainObject(raw)) return state;
@@ -315,6 +330,7 @@ export function normalizeState(raw) {
   state.grocery = normalizeGrocery(raw.grocery);
   state.custom = normalizeCustom(raw.custom);
   state.reminders = normalizeReminders(raw.reminders);
+  state.activity = normalizeActivity(raw.activity);
   return state;
 }
 
@@ -590,6 +606,21 @@ export const store = {
   },
   resetMenu() {
     state.custom = { ...state.custom, menu: {} };
+    write();
+  },
+
+  // ---- activity from Apple Health
+
+  /** Save a day's activity, replacing what that day had. Returns false if nothing in it was usable. */
+  setActivity(date, values) {
+    const day = cleanActivity(values);
+    if (!isValidDate(date) || !day) return false;
+    state.activity = normalizeActivity({ ...state.activity, [date]: { ...day, at: new Date().toISOString() } });
+    write();
+    return true;
+  },
+  clearActivity() {
+    state.activity = {};
     write();
   },
 
